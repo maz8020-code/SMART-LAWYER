@@ -30,3 +30,11 @@
   - Write-once immutable document vault (`vault/originals/`), magic-byte validation, SHA-256 integrity verification, and isolated derivative copies (`vault/derivatives/`).
   - Local OCR & preprocessing pipeline (OpenCV/Pillow deskew & contrast enhancement, pypdf native extraction, Tesseract local hook, confidence scoring, mandatory manual-review flag, and Arabic/English legal entity extraction).
   - `.NET 8` C# `SmartLawyer.DeviceHelper` Windows bridge + FastAPI `/api/v1/devices` endpoints supporting Canon, Sharp, and Epson scanners/printers with GitHub Actions Windows build job.
+
+## [0.5.0-phase-e] - 2026-12-19
+### Added
+- **Phase E (Legal Analysis, Yemeni Legal Library & MULTI-AI):**
+  - Alembic migration `0004_phase_e_legal_ai`.
+  - Yemeni Legal Library (`YE` default, multi-country extensible) enforcing `UNVERIFIED` status when official source is absent.
+  - Evidence Management & Chain of Custody with SHA-256 integrity disclaimer, Witness Profiles, Source-Anchored Statements, and Automatic Case Timeline.
+  - Session Minutes Parser, Side-by-Side Statement Comparison (7 approved categories), Indictment Analysis Table (non-verdict), Document Version Diff, CASE LAB (Defense vs Prosecution), Second Legal Opinion, Moot Court AI, Legal Drafts (mandatory lawyer review), and MULTI-AI Gateway with Offline Kill-Switch & Explicit Consent Gate.
