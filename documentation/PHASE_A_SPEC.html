@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMART LAWYER – المحامي الذكي | مخرجات المرحلة A: التحليل والمعمارية والتصميم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+  Utilitarian · Legal-Tech Software Architecture & SRS Specification (Phase A)
+  hero: answer-first compact RTL engineering tear-sheet with 4-metric architectural decision strip
+  section order: Verdict & Repo Status -> Requirements & SRS -> Architecture & Security (SVG) -> ERD & Database Schema (SVG + DDL) -> Tech Stack -> GitHub Structure -> UI Wireframes (SVG) -> Phased Roadmap -> Test Plan (Table) -> Risk Analysis (Table) -> Scope Boundary Band
+  fonts: IBM Plex Sans Arabic (display/headings/body) + IBM Plex Mono (code/DDL/IDs/ticks)
+  palette: Crisp White (#FFFFFF) paper, Deep Slate (#0F172A) ink, Legal Navy (#0F4C81) accent, Deep Emerald (#047857) verified/in-scope, Deep Crimson (#991B1B) excluded/critical
+  image radius: 0px (technical diagrams)
+  emphasis moment: 4-column Architectural Decision Strip under Hero
+  signature element: Full-width System Architecture + ERD + RTL UI Wireframe inline SVGs
+  chart types: Architectural Block Diagram SVG, Relational ERD SVG, Desktop Wireframe SVG
+*/
+:root {
+  --paper: #FFFFFF;
+  --band: #F4F6F8;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #0F4C81;
+  --accent-text: #0C3B66;
+  --accent-2: #047857;
+  --accent-2-text: #065F46;
+  --danger: #991B1B;
+  --warn: #92400E;
+  --pad-x: clamp(24px, 8vw, 104px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 56px var(--pad-x) 84px;
+  background: var(--paper);
+}
+
+main {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.full { grid-column: 1 / -1; }
+.measure { max-width: 72ch; }
+
+/* Typography */
+h1 {
+  font-size: clamp(36px, 4.4vw, 50px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.deck {
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--ink2);
+  margin: 0 0 28px;
+  max-width: 74ch;
+}
+
+h2 {
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 0 0 14px;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0 0 8px;
+  color: var(--accent-text);
+}
+
+p {
+  margin: 0 0 14px;
+  color: var(--ink2);
+  font-size: 16px;
+}
+
+ul, ol {
+  margin: 0 0 16px;
+  padding-inline-start: 22px;
+  color: var(--ink2);
+}
+
+li { margin-bottom: 6px; font-size: 15.5px; }
+li strong { color: var(--ink); }
+
+code, pre {
+  font-family: 'IBM Plex Mono', monospace;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+code {
+  font-size: 13.5px;
+  color: var(--accent-text);
+  background: #F1F5F9;
+  padding: 1px 5px;
+}
+
+pre {
+  margin: 16px 0 0;
+  padding: 18px 20px;
+  background: #F8FAFC;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--hair);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-x: auto;
+  text-align: left;
+}
+
+/* Sections */
+.sec-s {
+  grid-column: 1 / -1;
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hair);
+}
+
+.sec-first {
+  grid-column: 1 / -1;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+
+/* Hero Architectural Decision Strip (Emphasis Moment) */
+.decision-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding: 22px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  margin-top: 8px;
+}
+
+.decision-item .val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-text);
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+
+.decision-item .lbl {
+  font-size: 14px;
+  color: var(--mute);
+  line-height: 1.5;
+}
+
+/* Open Multi-Column Strips (0 cards) */
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 36px;
+  margin-top: 18px;
+}
+
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 18px;
+}
+
+.split-asym {
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  gap: 24px 40px;
+  align-items: start;
+}
+
+.strip-item {
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.strip-item-accent {
+  padding-top: 14px;
+  border-top: 2px solid var(--accent);
+}
+
+.strip-item-danger {
+  padding-top: 14px;
+  border-top: 2px solid var(--danger);
+}
+
+.strip-item-ok {
+  padding-top: 14px;
+  border-top: 2px solid var(--accent-2);
+}
+
+/* Callout / Pull Quote */
+.callout-line {
+  border-inline-start: 4px solid var(--accent);
+  padding: 6px 20px 6px 0;
+  margin: 20px 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.65;
+}
+
+.callout-warn {
+  border-inline-start: 4px solid var(--warn);
+  padding: 6px 20px 6px 0;
+  margin: 20px 0;
+  font-size: 15.5px;
+  color: var(--ink);
+  line-height: 1.65;
+}
+
+/* Full-Bleed Band (max 1) */
+.full-band {
+  grid-column: 1 / -1;
+  margin-inline: calc(-1 * var(--pad-x));
+  padding: 48px var(--pad-x);
+  margin-top: 64px;
+  background: var(--band);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+}
+
+/* Figures & Inline SVG */
+figure {
+  margin: 24px 0 8px;
+  padding: 0;
+}
+
+.fig-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+
+figcaption {
+  font-size: 13.5px;
+  color: var(--mute);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+svg.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--paper);
+}
+
+svg.diagram .node { transition: opacity 0.15s ease; }
+svg.diagram:hover .node:not(:hover) { opacity: 0.78; }
+
+/* Open Tables (max 3) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  text-align: right;
+}
+
+thead th {
+  font-weight: 700;
+  color: var(--ink);
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  padding: 10px 10px;
+  vertical-align: bottom;
+  font-size: 13.5px;
+}
+
+tbody td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+.num, .mono-cell {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  direction: ltr;
+  text-align: left;
+}
+
+.tag-ok { color: var(--accent-2-text); font-weight: 700; white-space: nowrap; }
+.tag-no { color: var(--danger); font-weight: 700; white-space: nowrap; }
+.tag-warn { color: var(--warn); font-weight: 700; white-space: nowrap; }
+.tag-info { color: var(--accent-text); font-weight: 700; white-space: nowrap; }
+
+/* Definition Lists for Roadmap & SRS */
+dl.clean-dl {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 14px 24px;
+}
+
+dl.clean-dl dt {
+  font-weight: 700;
+  color: var(--accent-text);
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+dl.clean-dl dd {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink2);
+}
+
+/* Responsive */
+@media screen and (max-width: 900px) {
+  .decision-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split-asym { grid-template-columns: 1fr; }
+  dl.clean-dl { grid-template-columns: 1fr; gap: 4px; }
+  dl.clean-dl dd { border-top: none; padding-top: 0; padding-bottom: 10px; }
+}
+
+@media screen and (max-width: 600px) {
+  .decision-strip, .cols-2, .cols-3 { grid-template-columns: 1fr; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec, .sec-s { margin-top: 32px !important; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+  tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+  main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+  .decision-strip, .cols-2, .cols-3, .split-asym, dl.clean-dl { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<!-- HERO: ANSWER-FIRST -->
+<header class="full">
+  <h1>SMART LAWYER – المحامي الذكي: مخطط المرحلة A والمعمارية المعتمدة للإصدار الأول</h1>
+  <p class="deck">
+    مواصفة هندسية ومعمارية كاملة لنظام سطح مكتب محلي (Windows 10/11 64-bit) يعمل دون إنترنت لإدارة مكاتب المحاماة والتحليل القانوني الموثّق بالمصادر، مع عزل تام للوحدات المالية والخدمات السحابية وتطبيق Android خارج نطاق الإصدار الأول (v1.0).
+  </p>
+
+  <div class="callout-warn">
+    <strong>نتيجة فحص مستودع GitHub والبيئة المحلية:</strong> لم يُعثر على مجلد متصل أو مستودع محلي باسم <code>smart-lawyer</code> على الجهاز حالياً. بناءً على تعليمات البند (43)، أُعدّت مخرجات المرحلة A بالكامل للمراجعة والاعتماد؛ وفور اعتمادك لهذا التصميم وتزويدنا برابط مستودع GitHub (أو ربط المجلد المحلي) سنبدأ تهيئة المستودع وتنفيذ المرحلة B مباشرة.
+  </div>
+
+  <div class="decision-strip">
+    <div class="decision-item">
+      <div class="val">Tauri 2 + React TS</div>
+      <div class="lbl">واجهة عربية RTL أصلية عبر WebView2 بحجم تثبيت خفيف وأمان IPC صارم</div>
+    </div>
+    <div class="decision-item">
+      <div class="val">Python FastAPI + .NET 8</div>
+      <div class="lbl">محرك خلفي محلي للتحليل وOCR مع مساعد أجهزة Windows لماسحات Canon/Sharp/Epson</div>
+    </div>
+    <div class="decision-item">
+      <div class="val">PostgreSQL 16 / SQLite</div>
+      <div class="lbl">محرك محلي مزدوج النمط: PostgreSQL لتعدد المستخدمين داخل المكتب وSQLite للعمل الفردي الفوري</div>
+    </div>
+    <div class="decision-item">
+      <div class="val">100% Local-First</div>
+      <div class="lbl">تشفير Argon2id وAES-256-GCM، نماذج AI محلية افتراضياً، وصفر اعتماد سحابي</div>
+    </div>
+  </div>
+</header>
+
+<!-- 1 & 2: REQUIREMENTS ANALYSIS & SRS -->
+<section class="sec-first">
+  <div class="split-asym">
+    <div>
+      <h2>تحليل المتطلبات ووثيقة المواصفات البرمجية (SRS)</h2>
+      <p>
+        يعالج النظام فجوة تشغيلية حقيقية في مكاتب المحاماة: الحاجة إلى أرشفة محلية محصّنة وتحليل قانوني عميق لمحاضر الجلسات والأقوال والأدلة دون رفع ملفات الموكلين السرية إلى خوادم خارجية.
+      </p>
+      <p>
+        تُلزم الوثيقة مبدأين غير قابلين للتفاوض: <strong>قابلية التتبع إلى المصدر (Source Traceability)</strong> لكل استنتاج قانوني أو ذكي، و<strong>عدم تعديل الأصول (Immutable Originals)</strong> لأي مستند أو دليل رقمي.
+      </p>
+    </div>
+    <div>
+      <div class="cols-2">
+        <div class="strip-item-accent">
+          <h3>المتطلبات الوظيفية الأساسية (FR-01 إلى FR-12)</h3>
+          <ul>
+            <li><strong>FR-01 الهوية والصلاحيات:</strong> 8 أدوار، صلاحيات دقيقة على مستوى القضية، قفل تلقائي عند الخمول، وسجل تدقيق غير قابل للتعديل.</li>
+            <li><strong>FR-02 الموكلون والقضايا:</strong> منع التكرار بالهوية/الاسم المركب، 10 حالات رسمية للقضية، درجات سرية، وبحث متعدد المعايير.</li>
+            <li><strong>FR-03 الأرشفة وOCR:</strong> حفظ الأصل دون تعديل، نسخ مشتقة للتحليل، OCR عربي/إنجليزي مع درجة ثقة وتنبيه للمراجعة اليدوية.</li>
+            <li><strong>FR-04 المسح والطباعة:</strong> مسح مباشر متعدد الصفحات إلى PDF وطباعة مع معاينة لأجهزة Canon وSharp وEpson.</li>
+            <li><strong>FR-05 تحليل المحاضر والأقوال:</strong> استخراج الأطراف والطلبات والقرارات، مقارنة الروايات بـ7 تصنيفات اختلاف، وربط بالصفحة والفقرة.</li>
+            <li><strong>FR-06 قرار الاتهام والشهود والأدلة:</strong> جدول ربط (واقعة ← عنصر ← دليل)، ملف لكل شاهد مع أسئلة استجواب، وبصمة SHA-256 وسلسلة حيازة.</li>
+          </ul>
+        </div>
+        <div class="strip-item-accent">
+          <h3>المتطلبات الوظيفية المتقدمة وغير الوظيفية</h3>
+          <ul>
+            <li><strong>FR-07 المكتبة اليمنية والبحث:</strong> تصنيف نافذ/معدل/ملغى/غير متحقق، قابلية إضافة دول أخرى، وبحث نصي ودلالي موحد.</li>
+            <li><strong>FR-08 المختبر والصياغة والمحاكاة:</strong> CASE LAB بمنظوري الدفاع والادعاء، محرر مذكرات (PDF/DOCX)، الرأي الثاني، ومحاكاة المحكمة.</li>
+            <li><strong>FR-09 التقويم والعقود والنسخ:</strong> جلسات ومهام وتنبيهات مدد قانونية مشروطة بالنص، عقود ووكالات، ونسخ احتياطي مشفر مختبر الاستعادة.</li>
+            <li><strong>NFR-01 التشغيل دون إنترنت:</strong> 100% من الوظائف الإدارية والأرشفة والبحث وOCR المحلي تعمل دون اتصال شبكة.</li>
+            <li><strong>NFR-02 الأداء:</strong> زمن استجابة البحث المحلي &lt; 300ms لـ 50,000 سجل، وإقلاع التطبيق &lt; 4 ثوانٍ على Windows 11.</li>
+            <li><strong>NFR-03 الأمن والسلامة:</strong> Argon2id، تشفير AES-256-GCM، حماية SQLi/XSS، وسلامة سلسلة Audit Log.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE 1 OF 3: RBAC MATRIX -->
+  <h3 style="margin-top: 32px;">مصفوفة الأدوار والصلاحيات (RBAC + Case-Level ACL — مبدأ أقل صلاحية)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>الدور الوظيفي</th>
+          <th>نطاق الوصول للقضايا</th>
+          <th>الموكلون والعقود</th>
+          <th>المستندات والأرشيف</th>
+          <th>التحليل الذكي والمذكرات</th>
+          <th>الأدلة وسلسلة الحيازة</th>
+          <th>المستخدمون والأمان</th>
+          <th>سجل التدقيق والنسخ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>مدير النظام</strong></td>
+          <td>إداري (فني)</td>
+          <td>قراءة/تعديل</td>
+          <td>إدارة كاملة</td>
+          <td>تهيئة AI فقط</td>
+          <td>فحص سلامة</td>
+          <td class="tag-ok">تحكم كامل</td>
+          <td class="tag-ok">قراءة + نسخ/استعادة</td>
+        </tr>
+        <tr>
+          <td><strong>مدير المكتب</strong></td>
+          <td>جميع قضايا الفرع</td>
+          <td>كامل</td>
+          <td>كامل + اعتماد حذف</td>
+          <td>كامل + اعتماد</td>
+          <td>كامل</td>
+          <td>توزيع قضايا/مهام</td>
+          <td>قراءة السجل + تقارير</td>
+        </tr>
+        <tr>
+          <td><strong>المحامي</strong></td>
+          <td>المسندة له فقط</td>
+          <td>المرتبطون بقضاياه</td>
+          <td>إضافة/تعديل مشتق</td>
+          <td class="tag-ok">كامل (مراجعة واعتماد)</td>
+          <td>إضافة وتحديث حيازة</td>
+          <td class="tag-no">ممنوع</td>
+          <td class="tag-no">ممنوع</td>
+        </tr>
+        <tr>
+          <td><strong>المحامي المساعد</strong></td>
+          <td>المسندة له فقط</td>
+          <td>قراءة</td>
+          <td>إضافة وقراءة</td>
+          <td>مسودات (تحتاج اعتماد)</td>
+          <td>قراءة + اقتراح</td>
+          <td class="tag-no">ممنوع</td>
+          <td class="tag-no">ممنوع</td>
+        </tr>
+        <tr>
+          <td><strong>الباحث القانوني</strong></td>
+          <td>المصرح بها للبحث</td>
+          <td class="tag-no">ممنوع</td>
+          <td>قراءة + مكتبة قانونية</td>
+          <td>بحث + Case Lab + مسودات</td>
+          <td>قراءة فقط</td>
+          <td class="tag-no">ممنوع</td>
+          <td class="tag-no">ممنوع</td>
+        </tr>
+        <tr>
+          <td><strong>الموظف الإداري</strong></td>
+          <td>بيانات إجرائية فقط</td>
+          <td>إضافة/تعديل</td>
+          <td>رفع وكالات/مواعيد</td>
+          <td class="tag-no">ممنوع</td>
+          <td class="tag-no">ممنوع</td>
+          <td>جدولة جلسات ومهام</td>
+          <td class="tag-no">ممنوع</td>
+        </tr>
+        <tr>
+          <td><strong>موظف الأرشيف</strong></td>
+          <td>فهرسة فقط (غير سري)</td>
+          <td>قراءة أساسية</td>
+          <td class="tag-ok">مسح ضوئي + فهرسة + OCR</td>
+          <td class="tag-no">ممنوع</td>
+          <td>تسجيل استلام</td>
+          <td class="tag-no">ممنوع</td>
+          <td class="tag-no">ممنوع</td>
+        </tr>
+        <tr>
+          <td><strong>قراءة فقط</strong></td>
+          <td>المصرح بها فقط</td>
+          <td>قراءة فقط</td>
+          <td>معاينة (دون تصدير)</td>
+          <td>معاينة تقارير</td>
+          <td>معاينة فقط</td>
+          <td class="tag-no">ممنوع</td>
+          <td class="tag-no">ممنوع</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 3: SOFTWARE & SECURITY ARCHITECTURE -->
+<section class="sec-s">
+  <h2>المعمارية البرمجية والأمنية: نواة محلية معزولة بـ 5 طبقات</h2>
+  <p class="measure">
+    تعتمد المعمارية على فصل صارم بين واجهة العرض (Presentation)، والطبقة المحلية للنظام (Desktop IPC)، ومحرك المنطق القانوني والتحليل (Python FastAPI)، ووسيط أجهزة Windows الأصيل (.NET 8)، وطبقة التخزين المشفرة. تعمل جميع الاتصالات الداخلية عبر <code>127.0.0.1</code> برمز جلسة متغير (Ephemeral Token) يُولّد عند كل تشغيل، مع إبقاء طبقة المزامنة المحلية (LAN Sync) جاهزة معمارياً كواجهة مجردة دون تفعيلها قبل المرحلة الثانية.
+  </p>
+
+  <figure>
+    <div class="fig-title">تعمل جميع الوظائف الأساسية محلياً بالكامل مع بوابة AI قابلة للعزل التام ووسيط أجهزة Windows مباشر</div>
+    <svg class="diagram" viewBox="0 0 760 440" role="img" aria-label="المعمارية البرمجية لنظام المحامي الذكي">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F4C81"/>
+        </marker>
+        <marker id="arr-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+
+      <!-- Layer 1: Desktop UI -->
+      <g class="node">
+        <title>طبقة الواجهة: Tauri 2 + React TypeScript مع دعم RTL كامل</title>
+        <rect x="20" y="18" width="720" height="72" fill="#F8FAFC" stroke="#0F4C81" stroke-width="2"/>
+        <text x="380" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">طبقة سطح المكتب والواجهة (Tauri 2 Rust Core + React 18 TypeScript — RTL / LTR)</text>
+        <text x="380" y="70" text-anchor="middle" font-size="13.5" fill="#475569">لوحة التحكم • إدارة القضايا والموكلين • معاينة المستندات • CASE LAB • محرر المذكرات • قفل الخمول التلقائي</text>
+      </g>
+
+      <!-- Arrows L1 -> L2 -->
+      <line x1="250" y1="90" x2="250" y2="128" stroke="#0F4C81" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <line x1="590" y1="90" x2="590" y2="128" stroke="#0F4C81" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <text x="235" y="114" text-anchor="end" font-size="12.5" fill="#0C3B66">REST IPC (127.0.0.1 + Token)</text>
+      <text x="605" y="114" text-anchor="start" font-size="12.5" fill="#0C3B66">Native IPC / Named Pipe</text>
+
+      <!-- Layer 2A: Python FastAPI Core -->
+      <g class="node">
+        <title>الخادم المحلي FastAPI: جميع وحدات الأعمال والأمان والتحليل</title>
+        <rect x="20" y="130" width="470" height="126" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+        <text x="255" y="156" text-anchor="middle" font-size="15.5" font-weight="700" fill="#0F172A">النواة الخلفية المحلية (Python 3.11+ FastAPI Sidecar)</text>
+        <rect x="36" y="170" width="138" height="32" fill="#F1F5F9" stroke="#CBD5E1"/>
+        <text x="105" y="191" text-anchor="middle" font-size="13" fill="#0F172A">RBAC + Audit Chain</text>
+        <rect x="186" y="170" width="138" height="32" fill="#F1F5F9" stroke="#CBD5E1"/>
+        <text x="255" y="191" text-anchor="middle" font-size="13" fill="#0F172A">القضايا والموكلون</text>
+        <rect x="336" y="170" width="138" height="32" fill="#F1F5F9" stroke="#CBD5E1"/>
+        <text x="405" y="191" text-anchor="middle" font-size="13" fill="#0F172A">الأدلة + SHA-256</text>
+
+        <rect x="36" y="212" width="138" height="32" fill="#EFF6FF" stroke="#0F4C81"/>
+        <text x="105" y="233" text-anchor="middle" font-size="13" fill="#0C3B66">OCR (OpenCV+Paddle)</text>
+        <rect x="186" y="212" width="138" height="32" fill="#EFF6FF" stroke="#0F4C81"/>
+        <text x="255" y="233" text-anchor="middle" font-size="13" fill="#0C3B66">تحليل المحاضر والأقوال</text>
+        <rect x="336" y="212" width="138" height="32" fill="#EFF6FF" stroke="#0F4C81"/>
+        <text x="405" y="233" text-anchor="middle" font-size="13" fill="#0C3B66">المكتبة والبحث الموحد</text>
+      </g>
+
+      <!-- Layer 2B: Windows Device Helper -->
+      <g class="node">
+        <title>مساعد أجهزة Windows لتكامل الماسحات والطابعات</title>
+        <rect x="510" y="130" width="230" height="126" fill="#FFFFFF" stroke="#047857" stroke-width="1.8"/>
+        <text x="625" y="156" text-anchor="middle" font-size="15" font-weight="700" fill="#065F46">Windows Device Helper</text>
+        <text x="625" y="176" text-anchor="middle" font-size="13" fill="#475569">(.NET 8 C# Sidecar)</text>
+        <text x="625" y="202" text-anchor="middle" font-size="13.5" fill="#0F172A">TWAIN • WIA 2.0 • eSCL</text>
+        <text x="625" y="224" text-anchor="middle" font-size="13.5" fill="#0F172A">Canon • Sharp • Epson</text>
+        <text x="625" y="245" text-anchor="middle" font-size="12.5" fill="#065F46">مسح متعدد الصفحات + طباعة</text>
+      </g>
+
+      <!-- Arrows L2 -> L3 -->
+      <line x1="125" y1="256" x2="125" y2="304" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-m)"/>
+      <line x1="355" y1="256" x2="355" y2="304" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-m)"/>
+      <line x1="600" y1="256" x2="600" y2="304" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-m)"/>
+
+      <!-- Layer 3A: Local Database -->
+      <g class="node">
+        <title>قاعدة البيانات المحلية المشفرة</title>
+        <rect x="20" y="306" width="220" height="114" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.6"/>
+        <text x="130" y="334" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">قاعدة البيانات المحلية</text>
+        <text x="130" y="358" text-anchor="middle" font-size="13.5" fill="#0C3B66">PostgreSQL 16 (متعدد)</text>
+        <text x="130" y="378" text-anchor="middle" font-size="13.5" fill="#475569">SQLite WAL + SQLCipher</text>
+        <text x="130" y="402" text-anchor="middle" font-size="12.5" fill="#475569">SQLAlchemy 2 + Alembic</text>
+      </g>
+
+      <!-- Layer 3B: Immutable Document Vault & Backups -->
+      <g class="node">
+        <title>مخزن الملفات الأصلي غير القابل للتعديل والنسخ المشفرة</title>
+        <rect x="260" y="306" width="230" height="114" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.6"/>
+        <text x="375" y="334" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">مخزن المستندات والنسخ</text>
+        <text x="375" y="358" text-anchor="middle" font-size="13.5" fill="#0F172A">vault/originals/ (للقراءة فقط)</text>
+        <text x="375" y="378" text-anchor="middle" font-size="13.5" fill="#475569">vault/derivatives/ (OCR/PDF)</text>
+        <text x="375" y="402" text-anchor="middle" font-size="12.5" fill="#065F46">نسخ احتياطي AES-256-GCM</text>
+      </g>
+
+      <!-- Layer 3C: AI Gateway -->
+      <g class="node">
+        <title>بوابة الذكاء الاصطناعي المتعددة مع مفتاح العزل الكامل</title>
+        <rect x="510" y="306" width="230" height="114" fill="#F8FAFC" stroke="#92400E" stroke-width="1.6"/>
+        <text x="625" y="334" text-anchor="middle" font-size="15" font-weight="700" fill="#92400E">بوابة AI (MULTI-AI)</text>
+        <text x="625" y="358" text-anchor="middle" font-size="13.5" fill="#065F46">محلي افتراضي: Ollama / llama.cpp</text>
+        <text x="625" y="378" text-anchor="middle" font-size="13.5" fill="#475569">خارجي اختياري (بموافقة صريحة)</text>
+        <text x="625" y="402" text-anchor="middle" font-size="12.5" fill="#991B1B">مفاتيح DPAPI + مفتاح قطع كامل</text>
+      </g>
+    </svg>
+    <figcaption>مخطط الطبقات الخمس لنظام SMART LAWYER DESKTOP v1.0. جميع الاتصالات محصورة في البيئة المحلية للمكتب، مع منع إرسال أي بيانات موكلين إلى مزودي AI خارجيين دون تفويض صريح مسجّل في سجل التدقيق.</figcaption>
+  </figure>
+
+  <div class="cols-3" style="margin-top: 28px;">
+    <div class="strip-item">
+      <h3>أمن المصادقة والجلسات</h3>
+      <p>تجزئة كلمات المرور بخوارزمية <code>Argon2id</code> (ذاكرة 64 MiB، 3 دورات)، جلسات محلية قصيرة الأمد مع تجديد آمن، قفل تلقائي للشاشة عند الخمول، وحظر مؤقت بعد محاولات دخول فاشلة متكررة.</p>
+    </div>
+    <div class="strip-item">
+      <h3>سجل التدقيق غير القابل للتلاعب</h3>
+      <p>كل سجل في <code>audit_logs</code> يحمل بصمة <code>SHA-256</code> محسوبة من محتوى العملية + بصمة السجل السابق (Hash Chain)، ما يكشف فوراً أي تعديل أو حذف مباشر في قاعدة البيانات.</p>
+    </div>
+    <div class="strip-item">
+      <h3>حماية الملفات ومفاتيح AI</h3>
+      <p>التحقق من Magic Bytes لكل ملف مرفوع لمنع انتحال الامتدادات، تخزين مفاتيح مزودي AI في <code>Windows DPAPI</code> مشفرة لحساب المستخدم، وتشفير النسخ الاحتياطية بـ <code>AES-256-GCM</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 & 5: ERD & DATABASE SCHEMA -->
+<section class="sec-s">
+  <h2>مخطط الكيانات والعلاقات (ERD) وتصميم قاعدة البيانات</h2>
+  <p class="measure">
+    <strong>قرار اختيار قاعدة البيانات:</strong> نعتمد <strong>PostgreSQL 16 المحلي</strong> كمحرك أساسي لبيئات مكاتب المحاماة متعددة المستخدمين (دعم المعاملات المتزامنة MVCC، الفهرسة النصية العربية، تعدد الأدوار، وجاهزية المزامنة المحلية في المرحلة الثانية)، مع توفير <strong>SQLite 3 (WAL + SQLCipher)</strong> كخيار تشغيل فوري للمحامي الفردي عبر طبقة تجريد موحدة <code>SQLAlchemy 2.x + Alembic</code> دون أي اعتماد سحابي.
+  </p>
+
+  <figure>
+    <div class="fig-title">ترتبط جميع سجلات التحليل والأدلة والشهود بالقضية والمستند الأصلي لضمان التتبع الكامل</div>
+    <svg class="diagram" viewBox="0 0 760 450" role="img" aria-label="مخطط ERD لقاعدة بيانات المحامي الذكي">
+      <!-- Row 1: Security & Core Entities -->
+      <g class="node">
+        <title>المستخدمون والأدوار وصلاحيات القضايا</title>
+        <rect x="20" y="20" width="165" height="108" fill="#F8FAFC" stroke="#0F4C81" stroke-width="1.8"/>
+        <rect x="20" y="20" width="165" height="28" fill="#0F4C81"/>
+        <text x="102" y="39" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">users &amp; roles</text>
+        <text x="175" y="66" text-anchor="end" font-size="12.5" fill="#0F172A">PK id (UUID)</text>
+        <text x="175" y="84" text-anchor="end" font-size="12.5" fill="#334155">username, password_hash</text>
+        <text x="175" y="102" text-anchor="end" font-size="12.5" fill="#334155">role_id, branch_id, active</text>
+        <text x="175" y="120" text-anchor="end" font-size="12.5" fill="#0C3B66">case_access_acl (M:N)</text>
+      </g>
+
+      <g class="node">
+        <title>جدول القضايا المركزي</title>
+        <rect x="285" y="20" width="190" height="122" fill="#EFF6FF" stroke="#0F4C81" stroke-width="2.2"/>
+        <rect x="285" y="20" width="190" height="28" fill="#0F172A"/>
+        <text x="380" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">cases (الكيان المركزي)</text>
+        <text x="465" y="66" text-anchor="end" font-size="12.5" fill="#0F172A">PK id, case_number (UK)</text>
+        <text x="465" y="84" text-anchor="end" font-size="12.5" fill="#334155">FK client_id, lead_lawyer_id</text>
+        <text x="465" y="102" text-anchor="end" font-size="12.5" fill="#334155">court, circuit, judge, status</text>
+        <text x="465" y="120" text-anchor="end" font-size="12.5" fill="#334155">confidentiality_level</text>
+        <text x="465" y="136" text-anchor="end" font-size="12.5" fill="#0C3B66">filing_date, next_session</text>
+      </g>
+
+      <g class="node">
+        <title>ملف الموكلين مع منع التكرار</title>
+        <rect x="575" y="20" width="165" height="108" fill="#F8FAFC" stroke="#0F4C81" stroke-width="1.8"/>
+        <rect x="575" y="20" width="165" height="28" fill="#0F4C81"/>
+        <text x="657" y="39" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">clients &amp; contracts</text>
+        <text x="730" y="66" text-anchor="end" font-size="12.5" fill="#0F172A">PK id (UUID)</text>
+        <text x="730" y="84" text-anchor="end" font-size="12.5" fill="#334155">full_name, national_id (UK)</text>
+        <text x="730" y="102" text-anchor="end" font-size="12.5" fill="#334155">client_type, legal_rep</text>
+        <text x="730" y="120" text-anchor="end" font-size="12.5" fill="#0C3B66">contracts (1:N expiry)</text>
+      </g>
+
+      <!-- Connectors Row 1 -->
+      <line x1="185" y1="74" x2="285" y2="74" stroke="#0F4C81" stroke-width="1.8"/>
+      <text x="235" y="66" text-anchor="middle" font-size="12.5" fill="#475569">1:N / ACL</text>
+      <line x1="475" y1="74" x2="575" y2="74" stroke="#0F4C81" stroke-width="1.8"/>
+      <text x="525" y="66" text-anchor="middle" font-size="12.5" fill="#475569">N:1</text>
+
+      <!-- Row 2: Documents, Sessions, Evidences -->
+      <g class="node">
+        <title>المستندات الأصلية والنسخ المشتقة ونتائج OCR</title>
+        <rect x="20" y="184" width="215" height="114" fill="#FFFFFF" stroke="#047857" stroke-width="1.8"/>
+        <rect x="20" y="184" width="215" height="28" fill="#047857"/>
+        <text x="127" y="203" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">documents &amp; ocr_results</text>
+        <text x="225" y="230" text-anchor="end" font-size="12.5" fill="#0F172A">PK id, FK case_id, client_id</text>
+        <text x="225" y="248" text-anchor="end" font-size="12.5" fill="#334155">original_path (immutable)</text>
+        <text x="225" y="266" text-anchor="end" font-size="12.5" fill="#334155">sha256_hash, uploaded_by</text>
+        <text x="225" y="284" text-anchor="end" font-size="12.5" fill="#065F46">ocr_text, confidence_score</text>
+      </g>
+
+      <g class="node">
+        <title>الجلسات والمهام والخط الزمني</title>
+        <rect x="272" y="184" width="215" height="114" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+        <rect x="272" y="184" width="215" height="28" fill="#334155"/>
+        <text x="380" y="203" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">sessions, tasks &amp; timeline</text>
+        <text x="477" y="230" text-anchor="end" font-size="12.5" fill="#0F172A">PK id, FK case_id</text>
+        <text x="477" y="248" text-anchor="end" font-size="12.5" fill="#334155">session_date, court_decision</text>
+        <text x="477" y="266" text-anchor="end" font-size="12.5" fill="#334155">task_assignee, due_date</text>
+        <text x="477" y="284" text-anchor="end" font-size="12.5" fill="#0C3B66">timeline_events + source_ref</text>
+      </g>
+
+      <g class="node">
+        <title>إدارة الأدلة وسلسلة الحيازة</title>
+        <rect x="525" y="184" width="215" height="114" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.6"/>
+        <rect x="525" y="184" width="215" height="28" fill="#991B1B"/>
+        <text x="632" y="203" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">evidences &amp; custody_log</text>
+        <text x="730" y="230" text-anchor="end" font-size="12.5" fill="#0F172A">PK id, FK case_id, doc_id</text>
+        <text x="730" y="248" text-anchor="end" font-size="12.5" fill="#334155">evidence_code, sha256_hash</text>
+        <text x="730" y="266" text-anchor="end" font-size="12.5" fill="#334155">received_by, storage_loc</text>
+        <text x="730" y="284" text-anchor="end" font-size="12.5" fill="#991B1B">custody_transfers (1:N)</text>
+      </g>
+
+      <!-- Connectors Row 1 -> Row 2 -->
+      <line x1="330" y1="142" x2="127" y2="184" stroke="#475569" stroke-width="1.5"/>
+      <line x1="380" y1="142" x2="380" y2="184" stroke="#475569" stroke-width="1.5"/>
+      <line x1="430" y1="142" x2="632" y2="184" stroke="#475569" stroke-width="1.5"/>
+
+      <!-- Row 3: Legal Analysis, Library, Audit -->
+      <g class="node">
+        <title>تحليل الشهود والأقوال والتناقضات ومختبر القضية</title>
+        <rect x="20" y="334" width="235" height="100" fill="#F8FAFC" stroke="#0F4C81" stroke-width="1.6"/>
+        <rect x="20" y="334" width="235" height="26" fill="#0C3B66"/>
+        <text x="137" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">witnesses, statements &amp; ai_runs</text>
+        <text x="245" y="378" text-anchor="end" font-size="12.5" fill="#0F172A">FK case_id, source_doc_id</text>
+        <text x="245" y="396" text-anchor="end" font-size="12.5" fill="#334155">page_no, para_ref, diff_type</text>
+        <text x="245" y="414" text-anchor="end" font-size="12.5" fill="#0C3B66">model_id, defense/prosecution</text>
+      </g>
+
+      <g class="node">
+        <title>المكتبة القانونية اليمنية والقابلة للتوسع لدول أخرى</title>
+        <rect x="275" y="334" width="230" height="100" fill="#F8FAFC" stroke="#047857" stroke-width="1.6"/>
+        <rect x="275" y="334" width="230" height="26" fill="#065F46"/>
+        <text x="390" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">legal_library (YE + extensible)</text>
+        <text x="495" y="378" text-anchor="end" font-size="12.5" fill="#0F172A">jurisdiction_code ('YE'), law_no</text>
+        <text x="495" y="396" text-anchor="end" font-size="12.5" fill="#334155">article_no, status (in_force/...)</text>
+        <text x="495" y="414" text-anchor="end" font-size="12.5" fill="#065F46">official_source, effective_date</text>
+      </g>
+
+      <g class="node">
+        <title>سجل التدقيق المتسلسل ونسخ الاحتياط</title>
+        <rect x="525" y="334" width="215" height="100" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.6"/>
+        <rect x="525" y="334" width="215" height="26" fill="#0F172A"/>
+        <text x="632" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">audit_logs &amp; backups</text>
+        <text x="730" y="378" text-anchor="end" font-size="12.5" fill="#0F172A">seq_id, actor_id, action_type</text>
+        <text x="730" y="396" text-anchor="end" font-size="12.5" fill="#334155">prev_hash, row_sha256_hash</text>
+        <text x="730" y="414" text-anchor="end" font-size="12.5" fill="#475569">backup_verified_at, enc_alg</text>
+      </g>
+
+      <!-- Connectors Row 2 -> Row 3 -->
+      <line x1="127" y1="298" x2="127" y2="334" stroke="#047857" stroke-width="1.5"/>
+      <line x1="255" y1="384" x2="275" y2="384" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+    </svg>
+    <figcaption>مخطط الكيانات والعلاقات الأساسي (24 جدولاً منطقياً مجمّعة في 9 نطاقات). لا توجد أي جداول للأتعاب أو المصروفات أو الإيرادات أو المزامنة السحابية في مخطط الإصدار الأول.</figcaption>
+  </figure>
+
+  <h3 style="margin-top: 24px;">نموذج تصميم الجداول الجوهرية (Core SQL Schema — متوافق مع PostgreSQL 16 وSQLite)</h3>
+  <pre>-- 1. جدول القضايا مع حالات معتمدة ودرجة السرية
+CREATE TABLE cases (
+    id UUID PRIMARY KEY,
+    case_number VARCHAR(64) NOT NULL UNIQUE,
+    court_case_number VARCHAR(64),
+    title VARCHAR(255) NOT NULL,
+    case_type VARCHAR(80) NOT NULL,
+    legal_category VARCHAR(80) NOT NULL,
+    court_name VARCHAR(160) NOT NULL,
+    circuit_name VARCHAR(120),
+    judge_name VARCHAR(120),
+    client_id UUID NOT NULL REFERENCES clients(id),
+    lead_lawyer_id UUID NOT NULL REFERENCES users(id),
+    opponent_name VARCHAR(255),
+    filing_date DATE,
+    status VARCHAR(32) NOT NULL CHECK (status IN (
+        'NEW','UNDER_STUDY','IN_PLEADING','POSTPONED','RESERVED_FOR_JUDGMENT',
+        'JUDGMENT_ISSUED','APPEAL','CASSATION','CLOSED','ARCHIVED'
+    )),
+    confidentiality_level VARCHAR(20) NOT NULL DEFAULT 'NORMAL'
+        CHECK (confidentiality_level IN ('NORMAL','CONFIDENTIAL','STRICTLY_CONFIDENTIAL')),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. جدول المستندات الأصلية غير القابلة للتعديل + بصمة SHA-256 + ثقة OCR
+CREATE TABLE documents (
+    id UUID PRIMARY KEY,
+    case_id UUID REFERENCES cases(id),
+    client_id UUID REFERENCES clients(id),
+    doc_category VARCHAR(64) NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    immutable_vault_path TEXT NOT NULL UNIQUE,
+    mime_type VARCHAR(100) NOT NULL,
+    file_size_bytes BIGINT NOT NULL,
+    sha256_hash CHAR(64) NOT NULL,
+    ocr_status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+    ocr_confidence_score REAL, -- تنبيه إلزامي للمراجعة اليدوية إذا كان &lt; 0.75
+    requires_manual_review BOOLEAN NOT NULL DEFAULT TRUE,
+    uploaded_by UUID NOT NULL REFERENCES users(id),
+    uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. جدول المكتبة القانونية (اليمن افتراضياً مع فصل تشريعات الدول)
+CREATE TABLE legal_articles (
+    id UUID PRIMARY KEY,
+    jurisdiction_code CHAR(2) NOT NULL DEFAULT 'YE',
+    legislation_name VARCHAR(255) NOT NULL,
+    law_number VARCHAR(64),
+    issue_year SMALLINT,
+    effective_date DATE,
+    article_number VARCHAR(32) NOT NULL,
+    article_text TEXT NOT NULL,
+    legal_status VARCHAR(24) NOT NULL DEFAULT 'UNVERIFIED'
+        CHECK (legal_status IN ('IN_FORCE','AMENDED','REPEALED','UNVERIFIED')),
+    official_source TEXT,
+    amended_by_ref TEXT,
+    verified_by_lawyer BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- 4. سجل التدقيق المتسلسل (Append-Only Hash Chain)
+CREATE TABLE audit_logs (
+    seq_id BIGSERIAL PRIMARY KEY,
+    actor_user_id UUID REFERENCES users(id),
+    action_type VARCHAR(64) NOT NULL,
+    target_entity VARCHAR(64) NOT NULL,
+    target_id VARCHAR(64),
+    metadata_json TEXT,
+    prev_hash CHAR(64) NOT NULL,
+    row_hash CHAR(64) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);</pre>
+</section>
+
+<!-- 6 & 7: GITHUB STRUCTURE & TECH STACK -->
+<section class="sec-s">
+  <h2>التقنيات والمكتبات المختارة وهيكلة مستودع GitHub</h2>
+  <p class="measure">
+    اختيرت كل تقنية بناءً على الاستقرار طويل الأمد على Windows 10/11، والعمل الكامل دون إنترنت، وإمكانية البناء الآلي عبر <strong>GitHub Actions</strong> لإنتاج ملف تثبيت Windows Installer موقّع ومختبر.
+  </p>
+
+  <div class="cols-3">
+    <div class="strip-item-accent">
+      <h3>الواجهة وتطبيق سطح المكتب</h3>
+      <ul>
+        <li><strong>Tauri 2.x (Rust):</strong> استهلاك ذاكرة أقل بـ 5× من Electron، أمان IPC عبر Capabilities، وتخزين مفاتيح محلي عبر Windows DPAPI.</li>
+        <li><strong>React 18 + TypeScript + Vite:</strong> استقرار إنتاجي وأنماط ثابتة تمنع أخطاء وقت التشغيل.</li>
+        <li><strong>Tailwind CSS (RTL Logical Props) + i18next:</strong> دعم أصيل للعربية RTL مع تبديل فوري إلى الإنجليزية LTR.</li>
+      </ul>
+    </div>
+    <div class="strip-item-accent">
+      <h3>النواة الخلفية وOCR والملفات</h3>
+      <ul>
+        <li><strong>Python 3.11+ &amp; FastAPI:</strong> بيئة مثالية لمعالجة المستندات وOCR وبوابة AI مع توثيق OpenAPI داخلي.</li>
+        <li><strong>SQLAlchemy 2 + Alembic:</strong> ترحيل آمن لقاعدة البيانات عند التحديث دون إتلاف بيانات المكتب.</li>
+        <li><strong>OpenCV + PaddleOCR / Tesseract 5:</strong> تصحيح الميلان والوضوح واستخراج عربي/إنجليزي بدرجات ثقة.</li>
+        <li><strong>PyMuPDF / pypdf + python-docx + WeasyPrint:</strong> معاينة وتصدير المذكرات إلى PDF وDOCX.</li>
+      </ul>
+    </div>
+    <div class="strip-item-accent">
+      <h3>الأجهزة والذكاء الاصطناعي والأمن</h3>
+      <ul>
+        <li><strong>.NET 8 C# Windows Device Helper:</strong> تكامل أصيل مع WIA 2.0 وTWAIN وeSCL وPrint Spooler لأجهزة Canon وSharp وEpson.</li>
+        <li><strong>MULTI-AI Gateway (Ollama + Opt-in APIs):</strong> تشغيل نماذج محلية دون إنترنت، وربط خارجي اختياري بموافقة صريحة.</li>
+        <li><strong>Argon2-cffi + Cryptography (AES-256-GCM):</strong> حماية كلمات المرور وتشفير النسخ الاحتياطية والبيانات الحساسة.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 28px;">هيكل مستودع GitHub المقترح واستراتيجية الفروع وCI/CD</h3>
+  <div class="cols-2">
+    <pre>smart-lawyer/
+├── frontend/                 # React + TS + RTL UI + i18n
+├── desktop/                  # Tauri 2 (Rust) + IPC + DPAPI + Auto-Lock
+├── backend/                  # FastAPI API + Core Services
+│   ├── case_management/      # الموكلون، القضايا، الجلسات، المهام، العقود
+│   ├── document_processing/  # الأرشفة الأصلية، المشتقات، المعاينة، المقارنة
+│   ├── ocr_engine/           # OpenCV + PaddleOCR/Tesseract + Confidence
+│   ├── ai_engine/            # AI Gateway, Case Lab, Minutes, Contradictions, Moot Court
+│   ├── legal_library/        # المكتبة اليمنية + محرك البحث النصي والدلالي
+│   ├── evidence_management/  # الأدلة + SHA-256 + سلسلة الحيازة + الشهود
+│   ├── reporting/            # لوحة التحكم + التقارير + التصدير
+│   └── security/             # Argon2id, RBAC, ACL, Audit Hash Chain, Backup
+├── device-helper/            # .NET 8 C# Windows Scanner/Printer Bridge
+├── database/                 # Schema + Seed Metadata (بدون بيانات وهمية)
+├── migrations/               # Alembic Versioned Migrations
+├── tests/                    # unit/, integration/, e2e/, security/, ocr/
+├── installer/                # WiX / NSIS Windows 64-bit Installer Scripts
+├── documentation/            # SRS, Architecture, ERD, User &amp; Admin Guides
+├── .github/workflows/        # ci-tests.yml, security-scan.yml, release-win64.yml
+├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── LICENSE</pre>
+    <div class="strip-item">
+      <h3>حوكمة GitHub والبناء الآلي</h3>
+      <ul>
+        <li><strong>الفروع:</strong> <code>main</code> للإصدارات المستقرة فقط، <code>develop</code> للتكامل المرحلي، وفروع مهام <code>phase-b/...</code> تُدمج بعد نجاح الاختبارات.</li>
+        <li><strong>GitHub Actions (CI):</strong> تشغيل اختبارات <code>pytest</code> و<code>vitest</code> وفحص أمان <code>bandit</code> و<code>npm audit</code> وبناء <code>device-helper (.NET 8)</code> تلقائياً عند كل Push.</li>
+        <li><strong>GitHub Releases:</strong> إنتاج حزمة تثبيت <code>SmartLawyer-Setup-x64.exe</code> مع ملف بصمة <code>SHA256SUMS.txt</code> وسجل تغييرات موثق لكل إصدار.</li>
+        <li><strong>قاعدة الالتزام:</strong> Commit منظم وواضح بعد إتمام واختبار كل مرحلة، وعدم رفع أي مفاتيح API أو بيانات عملاء نهائياً.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 8: UI WIREFRAMES -->
+<section class="sec-s">
+  <h2>التصميم الأولي لواجهات البرنامج (RTL Desktop Wireframes)</h2>
+  <p class="measure">
+    تتبنى الواجهة هوية رسمية هادئة تليق بمكاتب المحاماة: قائمة تنقل جانبية يمنى منظمة، شريط حالة علوي يوضح وضع التشغيل (<strong>محلي بالكامل Offline</strong> أو حالة بوابة AI)، ومساحة عمل مقسمة تعرض النص الأصلي للمستند جنباً إلى جنب مع التحليل القانوني وروابط المصادر.
+  </p>
+
+  <figure>
+    <div class="fig-title">تجمع شاشة مختبر القضية (CASE LAB) بين النص الأصلي والمقارنة النقدية والتنقل السريع باليمين</div>
+    <svg class="diagram" viewBox="0 0 760 410" role="img" aria-label="تصميم أولي لواجهة برنامج المحامي الذكي بالعربية RTL">
+      <!-- Window Frame -->
+      <rect x="10" y="10" width="740" height="390" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <!-- Top Bar -->
+      <rect x="10" y="10" width="740" height="42" fill="#0F172A"/>
+      <text x="730" y="36" text-anchor="end" font-size="14.5" font-weight="700" fill="#FFFFFF">SMART LAWYER – المحامي الذكي</text>
+      <rect x="330" y="19" width="220" height="24" fill="#1E293B" stroke="#475569"/>
+      <text x="538" y="35" text-anchor="end" font-size="12.5" fill="#CBD5E1">بحث موحد: قضايا، مواد، محاضر...</text>
+      <rect x="145" y="19" width="165" height="24" fill="#065F46"/>
+      <text x="227" y="35" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF">● وضع محلي 100% (Offline)</text>
+      <rect x="24" y="19" width="108" height="24" fill="#334155"/>
+      <text x="78" y="35" text-anchor="middle" font-size="12" fill="#FFFFFF">أ. المحامي | قفل</text>
+
+      <!-- Right Sidebar (RTL Navigation) -->
+      <rect x="590" y="52" width="160" height="348" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="735" y="82" text-anchor="end" font-size="13.5" fill="#334155">لوحة التحكم</text>
+      <text x="735" y="110" text-anchor="end" font-size="13.5" fill="#334155">الموكلون والعقود</text>
+      <text x="735" y="138" text-anchor="end" font-size="13.5" fill="#334155">القضايا والجلسات</text>
+      <text x="735" y="166" text-anchor="end" font-size="13.5" fill="#334155">الأرشيف وOCR والمسح</text>
+      <rect x="596" y="180" width="148" height="30" fill="#0F4C81"/>
+      <text x="735" y="200" text-anchor="end" font-size="13.5" font-weight="700" fill="#FFFFFF">CASE LAB والتحليل</text>
+      <text x="735" y="232" text-anchor="end" font-size="13.5" fill="#334155">الأدلة والشهود</text>
+      <text x="735" y="260" text-anchor="end" font-size="13.5" fill="#334155">المكتبة اليمنية</text>
+      <text x="735" y="288" text-anchor="end" font-size="13.5" fill="#334155">محرر المذكرات</text>
+      <text x="735" y="316" text-anchor="end" font-size="13.5" fill="#334155">محاكاة المحكمة</text>
+      <text x="735" y="344" text-anchor="end" font-size="13.5" fill="#334155">التقارير والأمان والنسخ</text>
+      <text x="735" y="382" text-anchor="end" font-size="12" fill="#475569">AR / EN • سجل التدقيق</text>
+
+      <!-- Main Workspace Header -->
+      <rect x="10" y="52" width="580" height="44" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="574" y="79" text-anchor="end" font-size="15" font-weight="700" fill="#0F172A">قضية رقم 2026/142 — مختبر القضية ومقارنة الأقوال</text>
+      <rect x="24" y="62" width="120" height="24" fill="#EFF6FF" stroke="#0F4C81"/>
+      <text x="84" y="78" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0C3B66">الرأي القانوني الثاني</text>
+
+      <!-- Split Pane Right: Contradictions & Defense/Prosecution Analysis -->
+      <rect x="300" y="96" width="290" height="304" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="576" y="122" text-anchor="end" font-size="14" font-weight="700" fill="#0C3B66">تحليل الأقوال ونقاط القوة والضعف</text>
+      <line x1="312" y1="132" x2="578" y2="132" stroke="#CBD5E1"/>
+
+      <rect x="314" y="144" width="262" height="68" fill="#FEF2F2" stroke="#991B1B"/>
+      <text x="566" y="164" text-anchor="end" font-size="13" font-weight="700" fill="#991B1B">اختلاف زمني محتمل (يحتاج تحقق)</text>
+      <text x="566" y="184" text-anchor="end" font-size="12.5" fill="#334155">محضر التحقيق ص 4 فقرة 2 ≠ محضر الجلسة ص 9</text>
+      <text x="566" y="202" text-anchor="end" font-size="12" fill="#0C3B66">اضغط لعرض النصين الأصليين جنباً إلى جنب</text>
+
+      <rect x="314" y="224" width="262" height="68" fill="#F8FAFC" stroke="#0F4C81"/>
+      <text x="566" y="244" text-anchor="end" font-size="13" font-weight="700" fill="#0F172A">منظور الدفاع مقابل الادعاء</text>
+      <text x="566" y="264" text-anchor="end" font-size="12.5" fill="#334155">الدليل #E-04: بصمة SHA-256 سليمة ✓</text>
+      <text x="566" y="282" text-anchor="end" font-size="12" fill="#065F46">مرجع: المادة (..) — حالة النص: نافذ (موثق)</text>
+
+      <rect x="314" y="304" width="262" height="80" fill="#FFFBEB" stroke="#92400E"/>
+      <text x="566" y="324" text-anchor="end" font-size="13" font-weight="700" fill="#92400E">تنبيه الدقة المهنية (OCR + AI)</text>
+      <text x="566" y="344" text-anchor="end" font-size="12.5" fill="#334155">درجة ثقة OCR للصفحة 4 هي 71% —</text>
+      <text x="566" y="362" text-anchor="end" font-size="12.5" fill="#334155">يلزم التحقق اليدوي من النص الأصلي قبل الاعتماد.</text>
+
+      <!-- Split Pane Left: Original Document Viewer -->
+      <rect x="10" y="96" width="290" height="304" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="286" y="122" text-anchor="end" font-size="14" font-weight="700" fill="#0F172A">معاينة المستند الأصلي (للقراءة فقط)</text>
+      <line x1="22" y1="132" x2="288" y2="132" stroke="#CBD5E1"/>
+      <rect x="34" y="146" width="242" height="206" fill="#FFFFFF" stroke="#94A3B8"/>
+      <text x="262" y="172" text-anchor="end" font-size="13" font-weight="700" fill="#0F172A">محضر جلسة — صفحة 4</text>
+      <line x1="54" y1="190" x2="262" y2="190" stroke="#CBD5E1" stroke-width="4"/>
+      <line x1="74" y1="208" x2="262" y2="208" stroke="#CBD5E1" stroke-width="4"/>
+      <rect x="52" y="220" width="212" height="26" fill="#FEF3C7"/>
+      <text x="256" y="238" text-anchor="end" font-size="12" font-weight="600" fill="#92400E">الفقرة المحددة والمرتبطة بالتحليل</text>
+      <line x1="64" y1="262" x2="262" y2="262" stroke="#CBD5E1" stroke-width="4"/>
+      <line x1="94" y1="280" x2="262" y2="280" stroke="#CBD5E1" stroke-width="4"/>
+      <text x="155" y="334" text-anchor="middle" font-size="12" fill="#475569">الأصل محفوظ دون تعديل • SHA-256 مؤكد</text>
+      <text x="155" y="378" text-anchor="middle" font-size="12.5" fill="#0C3B66">طباعة • مسح ضوئي • إنشاء نسخة مشتقة</text>
+    </svg>
+    <figcaption>نموذج تخطيطي (Wireframe) يوضح التوزيع البصري للواجهة العربية RTL، والتكامل بين قائمة الوحدات، ومعاين المستند الأصلي، ونتائج التحليل الموثقة بالمصدر وتنبيهات الثقة.</figcaption>
+  </figure>
+</section>
+
+<!-- 9: PHASED EXECUTION ROADMAP -->
+<section class="sec-s">
+  <h2>خطة التنفيذ المرحلية والزمنية (من المرحلة A حتى الاعتماد)</h2>
+  <p class="measure">
+    تعتمد الخطة بوابات جودة صارمة (Phase Gates): لا ينتقل المشروع إلى أي مرحلة تالية إلا بعد إتمام الاختبارات المقررة وإغلاق جميع الأخطاء الحرجة (Critical) والعالية (High) وتوثيق النتائج في سجل Git.
+  </p>
+
+  <dl class="clean-dl">
+    <dt>المرحلة A (الحالية)<br><span style="font-weight:400; color:var(--mute);">التحليل والتصميم — أسبوع 1</span></dt>
+    <dd>إتمام مخرجات SRS والمعمارية وERD وقاعدة البيانات والواجهات الأولية وخطط الاختبار والمخاطر. <strong>بوابة الانتقال:</strong> اعتماد المستخدم للتصميم وتحديد مستودع GitHub.</dd>
+
+    <dt>المرحلة B<br><span style="font-weight:400; color:var(--mute);">نواة النظام — أسبوعان</span></dt>
+    <dd>تهيئة المستودع وCI/CD، بناء هيكل Tauri 2 + FastAPI + Alembic، المصادقة بـ Argon2id، نظام الأدوار الثمانية + Case ACL، سجل التدقيق المتسلسل، ولوحة التحكم الأولية.</dd>
+
+    <dt>المرحلة C<br><span style="font-weight:400; color:var(--mute);">المكتب والقضايا — 3 أسابيع</span></dt>
+    <dd>إدارة الموكلين (مع منع التكرار)، إدارة القضايا (10 حالات وسرية)، التقويم المحلي والجلسات والمهام، إدارة فريق المكتب والفروع (غير مالي)، والعقود والوكالات مع تنبيهات الانتهاء.</dd>
+
+    <dt>المرحلة D<br><span style="font-weight:400; color:var(--mute);">الأرشفة وOCR والأجهزة — 3 أسابيع</span></dt>
+    <dd>مخزن المستندات غير القابل للتعديل، السحب والإفلات والمعاينة، محرك OCR عربي/إنجليزي مع درجات الثقة، ووسيط <code>Windows Device Helper</code> للمسح والطباعة (Canon/Sharp/Epson).</dd>
+
+    <dt>المرحلة E<br><span style="font-weight:400; color:var(--mute);">التحليل القانوني وAI — 5 أسابيع</span></dt>
+    <dd>بوابة MULTI-AI المحلية، تحليل محاضر الجلسات، مقارنة الأقوال (7 تصنيفات)، تحليل قرار الاتهام، المكتبة القانونية اليمنية، الأدلة وSHA-256، الشهود، الخط الزمني، CASE LAB، الرأي الثاني، محرر المذكرات، ومحاكاة المحكمة.</dd>
+
+    <dt>المرحلة F<br><span style="font-weight:400; color:var(--mute);">التقارير والأمن والنسخ — أسبوعان</span></dt>
+    <dd>البحث الموحد الشامل، لوحة التقارير والطباعة (دون بيانات مالية)، النسخ الاحتياطي المحلي المشفر والاختبار الفعلي للاستعادة، تدقيق الصلاحيات، وتحسين الأداء.</dd>
+
+    <dt>المرحلة G &amp; H<br><span style="font-weight:400; color:var(--mute);">الاختبار والإصدار — 3 أسابيع</span></dt>
+    <dd>تنفيذ حزمة الاختبارات الكاملة (Unit, Integration, E2E, OCR, AI, Security, Backup/Recovery, UAT)، بناء Windows 64-bit Installer، اختبار التثبيت والتحديث والإزالة الآمنة، وإصدار النسخة المستقرة <code>v1.0.0</code>.</dd>
+
+    <dt>المرحلة I (مؤجلة)<br><span style="font-weight:400; color:var(--mute);">تطبيق Android LAN — مستقل</span></dt>
+    <dd>تبدأ <strong>فقط</strong> بعد اعتماد <code>v1.0.0</code> واجتياز جميع بوابات الاختبار؛ تطوير تطبيق Android يعمل Offline مع مزامنة ثنائية عبر شبكة LAN الداخلية للمكتب فقط بتشفير TLS.</dd>
+  </dl>
+</section>
+
+<!-- 10: COMPREHENSIVE TEST PLAN (TABLE 2 OF 3) -->
+<section class="sec-s">
+  <h2>خطة الاختبارات الشاملة وضمان الجودة (Master QA &amp; Test Plan)</h2>
+  <p class="measure">
+    تُصنّف العيوب إلى 4 مستويات: <strong>Critical</strong> (توقف/فقد بيانات/ثغرة أمنية)، <strong>High</strong> (تعطل وظيفة أساسية أو خرق صلاحية)، <strong>Medium</strong> (خلل جزئي له بديل)، و<strong>Low</strong> (تحسين بصري). يُمنع الانتقال للمرحلة التالية بوجود أي خطأ Critical أو High مفتوح.
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>معرّف الاختبار</th>
+          <th>الوحدة / النوع</th>
+          <th>وصف الاختبار وبياناته</th>
+          <th>النتيجة المتوقعة ومعيار النجاح</th>
+          <th>درجة الحرج</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono-cell">TC-SEC-01</td>
+          <td>الصلاحيات وACL (Security)</td>
+          <td>محاولة محامٍ الوصول عبر API إلى قضية غير مسندة له أو تعديل سجل <code>audit_logs</code>.</td>
+          <td>رفض فوري (HTTP 403)، تسجيل المحاولة في التدقيق، وعدم تأثر سلسلة Hash Chain.</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-DB-01</td>
+          <td>سلامة البيانات (Database)</td>
+          <td>إدخال موكل مكرر برقم الهوية أو ترقية قاعدة البيانات عبر Alembic على بيانات فعلية.</td>
+          <td>منع التكرار برسالة واضحة، ونجاح الترحيل مع صفر فقد في السجلات والعلاقات.</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-DOC-01</td>
+          <td>الأرشفة والأدلة (Integration)</td>
+          <td>رفع PDF أصلي، تشغيل OCR، وتعديل نسخة مشتقة ثم فحص بصمة SHA-256 للأصل.</td>
+          <td>تطابق بصمة الملف الأصلي 100%؛ كشف فوري عند تعديل بايت واحد خارجياً.</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-OCR-01</td>
+          <td>التعرف الضوئي (OCR)</td>
+          <td>معالجة محضر عربي ممسوح مائل ومنخفض الوضوح (200 DPI) مع أختام وتواريخ.</td>
+          <td>تصحيح الميلان، إظهار Confidence Score، وتفعيل تنبيه المراجعة اليدوية تلقائياً عند &lt; 75%.</td>
+          <td class="tag-warn">High</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-HW-01</td>
+          <td>المسح والطباعة (Hardware)</td>
+          <td>اكتشاف ماسح Canon/Sharp/Epson، مسح 5 صفحات إلى PDF واحد، ومحاكاة جهاز غير مدعوم.</td>
+          <td>حفظ PDF مباشرة في القضية، وإظهار رسالة توافق واضحة للأجهزة غير المدعومة.</td>
+          <td class="tag-warn">High</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-AI-01</td>
+          <td>التحليل وAI (AI &amp; Privacy)</td>
+          <td>تشغيل CASE LAB ومقارنة الأقوال في وضع Offline الكامل ومع تفعيل قطع الاتصال الخارجي.</td>
+          <td>عمل التحليل المحلي مع ربط كل نتيجة بالصفحة والفقرة، وصفر حزم شبكة صادرة (Zero Outbound).</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-LAW-01</td>
+          <td>المكتبة القانونية (Legal QA)</td>
+          <td>البحث عن مادة قانونية غير موثقة المصدر ومحاولة إدراجها في مذكرة دفاعية.</td>
+          <td>وسمها بوضوح <code>غير متحقق</code> ومنع وصفها كـ«نص نافذ» دون تحقق وتأكيد المحامي.</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-BKP-01</td>
+          <td>النسخ والاستعادة (DR)</td>
+          <td>إنشاء نسخة مشفرة لقاعدة البيانات والمخزن، مسح بيئة الاختبار، وتنفيذ استعادة كاملة.</td>
+          <td>استعادة 100% من القضايا والمستندات وبصمات الأدلة وسجل التدقيق دون أي تلف.</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-PERF-01</td>
+          <td>الأداء والاستقرار (Perf)</td>
+          <td>تنفيذ بحث موحد عبر 50,000 سجل و1,000 مستند مفهرس وتكرار العمل لـ 4 ساعات متواصلة.</td>
+          <td>استجابة البحث &lt; 300ms، عدم تسرب الذاكرة، واستقرار التطبيق دون انهيار.</td>
+          <td class="tag-warn">High</td>
+        </tr>
+        <tr>
+          <td class="mono-cell">TC-UAT-01</td>
+          <td>قبول المستخدم (UAT)</td>
+          <td>دورة عمل كاملة لمحامٍ: فتح ملف موكل ← قضية ← مسح محضر ← تحليل ← تصدير مذكرة ← طباعة.</td>
+          <td>إتمام الدورة بسلاسة بواجهة عربية RTL دون أخطاء حرجة أو عالية واعتماد رسمي.</td>
+          <td class="tag-no">Critical</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 11: TECHNICAL & LEGAL RISK ANALYSIS (TABLE 3 OF 3) -->
+<section class="sec-s">
+  <h2>تحليل المخاطر التقنية والقانونية وخطط التخفيف</h2>
+  <p class="measure">
+    تجمع الأنظمة القانونية المحلية بين مخاطر هندسية (تباين تعريفات الماسحات، محدودية موارد الجهاز لتشغيل AI محلي) ومخاطر مهنية وقانونية (هلوسة النصوص القانونية أو أخطاء OCR في التواريخ والأرقام).
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>الخطر</th>
+          <th>التصنيف</th>
+          <th>الأثر المحتمل</th>
+          <th>آلية الوقاية والتخفيف المعتمدة في التصميم</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>هلوسة AI أو اختلاق مواد/أحكام</strong></td>
+          <td class="tag-no">قانوني — حرج</td>
+          <td>استناد المحامي إلى نص قانوني غير موجود أو ملغى أمام المحكمة.</td>
+          <td>تقييد التوليد بالاسترجاع الموثق فقط (Strict Grounded RAG)، إظهار المصدر والصفحة وحالة النفاذ، وإلزام مراجعة المحامي قبل التصدير.</td>
+        </tr>
+        <tr>
+          <td><strong>أخطاء OCR في الأرقام أو الأختام</strong></td>
+          <td class="tag-no">تقني/قانوني — حرج</td>
+          <td>تحريف تاريخ جلسة أو رقم مادة أو اسم طرف في محضر ممسوح.</td>
+          <td>تحسين مسبق بـ OpenCV، حساب درجة الثقة لكل فقرة، تنبيه إلزامي عند انخفاض الثقة، وعرض الصورة الأصلية جنباً إلى جنب مع النص.</td>
+        </tr>
+        <tr>
+          <td><strong>تسرب بيانات الموكلين لمزود AI خارجي</strong></td>
+          <td class="tag-no">أمني/قانوني — حرج</td>
+          <td>خرق سرية المهنة وقوانين حماية بيانات الموكلين.</td>
+          <td>تشغيل النماذج المحلية افتراضياً، تعطيل المزودين الخارجيين افتراضياً، مفتاح قطع شامل، ونافذة موافقة صريحة مسجلة في سجل التدقيق.</td>
+        </tr>
+        <tr>
+          <td><strong>تباين بروتوكولات الماسحات (Canon/Sharp/Epson)</strong></td>
+          <td class="tag-warn">تقني — عالٍ</td>
+          <td>عدم تعرف البرنامج على بعض الطرازات القديمة أو الشبكية.</td>
+          <td>بناء <code>Windows Device Helper</code> بدعم متعدد البروتوكولات (WIA 2.0 + TWAIN + eSCL) مع اكتشاف تلقائي ورسالة توافق واضحة واستيراد PDF بديل.</td>
+        </tr>
+        <tr>
+          <td><strong>عدم توفر نص رسمي محدث لقانون يمني</strong></td>
+          <td class="tag-warn">قانوني — عالٍ</td>
+          <td>الاعتماد على نسخة قديمة أو معدلة من تشريع يمني.</td>
+          <td>عدم افتراض نفاذ أي نص تلقائياً؛ وسمه <code>غير متحقق</code> ما لم يُربط بمصدر رسمي وتاريخ نفاذ، وتنبيه المحامي للتحقق.</td>
+        </tr>
+        <tr>
+          <td><strong>تلف القرص أو فشل النسخ الاحتياطي</strong></td>
+          <td class="tag-no">تشغيلي — حرج</td>
+          <td>فقدان ملفات قضايا المكتب وأرشيف المستندات.</td>
+          <td>نسخ احتياطي مشفر مجدول إلى مسار خارجي يختاره المدير، فحص تكامل تلقائي، واختبار استعادة دوري موثق.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 12 & 13: FULL-BLEED BAND (IN-SCOPE VS DEFERRED SCOPE) -->
+<section class="full-band">
+  <h2>حدود النطاق المعتمدة: ما يدخل الإصدار الأول وما يُؤجَّل بصرامة</h2>
+  <p class="measure">
+    لضمان إطلاق نسخة سطح مكتب مستقرة ومختبرة دون تشتيت أو ديون تقنية، يُطبّق الفصل التالي بصرامة تامة في قاعدة البيانات والواجهات وواجهات البرمجة:
+  </p>
+
+  <div class="cols-2">
+    <div class="strip-item-ok">
+      <h3>قائمة الوظائف الداخلة في الإصدار الأول (SMART LAWYER DESKTOP v1.0)</h3>
+      <ul>
+        <li>إدارة المستخدمين و8 أدوار وظيفية + صلاحيات القضايا + سجل تدقيق متسلسل + قفل خمول.</li>
+        <li>إدارة الموكلين (مع منع التكرار) + إدارة القضايا (10 حالات وسرية) + العقود والوكالات.</li>
+        <li>إدارة الجلسات والمهام والتقويم المحلي وتنبيهات المواعيد القانونية المشروطة.</li>
+        <li>إدارة فريق العمل والفروع (الإدارة التشغيلية غير المالية فقط).</li>
+        <li>الأرشفة الذكية (أصول غير قابلة للتعديل + مشتقات) + OCR عربي/إنجليزي بدرجات الثقة.</li>
+        <li>دعم أجهزة المسح الضوئي والطباعة (Canon, Sharp, Epson) عبر Windows Device Helper.</li>
+        <li>تحليل محاضر الجلسات، مقارنة الأقوال بـ7 تصنيفات، تحليل قرار الاتهام، ملفات الشهود، والخط الزمني.</li>
+        <li>إدارة الأدلة وسلسلة الحيازة ببصمة SHA-256 + فحص المستندات الرقمية ومقارنة النسخ.</li>
+        <li>المكتبة القانونية اليمنية (قابلة لتوسيع الدول) + محرك البحث القانوني والموحد الشامل.</li>
+        <li>CASE LAB، محرر المذكرات والمرافعات (PDF/DOCX)، الرأي القانوني الثاني، بوابة MULTI-AI، محاكاة المحكمة، والإملاء الصوتي والتدقيق اللغوي.</li>
+        <li>لوحة التحكم والتقارير (غير المالية) + النسخ الاحتياطي المحلي المشفر واختبار الاستعادة + Windows 64-bit Installer.</li>
+      </ul>
+    </div>
+
+    <div class="strip-item-danger">
+      <h3>قائمة الوظائف المستبعدة والمؤجلة (خارج الإصدار الأول تماماً)</h3>
+      <ul>
+        <li><strong>إدارة الأتعاب:</strong> مستبعدة بالكامل (لا جداول، لا واجهات، لا تقارير مالية).</li>
+        <li><strong>إدارة المصروفات:</strong> مستبعدة بالكامل إلى مرحلة تطوير مالية مستقبلية منفصلة.</li>
+        <li><strong>إدارة الإيرادات والفوترة:</strong> مستبعدة بالكامل من الإصدار الأول.</li>
+        <li><strong>التشغيل السحابي والمزامنة السحابية:</strong> ممنوع استخدام Firebase أو Supabase أو AWS أو Google Cloud أو Azure أو أي خادم خارجي.</li>
+        <li><strong>بوابة إنترنت عامة للموكلين:</strong> مستبعدة (تُحفظ فقط كقابلية محلية داخل المكتب عند الحاجة ووفق الصلاحيات).</li>
+        <li><strong>تطبيق الهاتف (SMART LAWYER ANDROID ASSISTANT):</strong> مؤجل بالكامل إلى <strong>المرحلة الثانية (Phase I)</strong> ولا يبدأ تطويره إلا بعد اجتياز الإصدار الأول لجميع الاختبارات والاعتماد الرسمي، وستعمل مزامنته حصرياً عبر شبكة LAN الداخلية للمكتب.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

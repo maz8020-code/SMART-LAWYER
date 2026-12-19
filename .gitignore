@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Node / Frontend / Tauri
+node_modules/
+frontend/dist/
+desktop/src-tauri/target/
+
+# Environment & Secrets (NEVER commit secrets or client data)
+.env
+.env.local
+*.key
+*.pem
+vault/
+backups/
+
+# OS & IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
