@@ -41,3 +41,14 @@ jobs:
         run: |
           npm install
           npx tsc --noEmit
+
+  device-helper-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build Windows Device Helper (Canon/Sharp/Epson Bridge)
+        run: dotnet build device-helper/SmartLawyer.DeviceHelper/SmartLawyer.DeviceHelper.csproj -c Release

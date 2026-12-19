@@ -22,3 +22,11 @@
   - Court Sessions, Tasks, Local Calendar, and Legal Deadline guardrails (requiring explicit legal basis, start event, holiday rules, and mandatory lawyer-review disclaimer).
   - Contracts & Powers of Attorney module with content search and expiry alerts.
   - Non-financial Staff Profiles & Team Workload/Performance report + live non-financial Dashboard metrics.
+
+## [0.4.0-phase-d] - 2026-12-19
+### Added
+- **Phase D (Smart Archiving, OCR, PDF & Hardware Devices):**
+  - Alembic migration `0003_phase_d_documents_ocr` (`documents`, `document_derivatives`).
+  - Write-once immutable document vault (`vault/originals/`), magic-byte validation, SHA-256 integrity verification, and isolated derivative copies (`vault/derivatives/`).
+  - Local OCR & preprocessing pipeline (OpenCV/Pillow deskew & contrast enhancement, pypdf native extraction, Tesseract local hook, confidence scoring, mandatory manual-review flag, and Arabic/English legal entity extraction).
+  - `.NET 8` C# `SmartLawyer.DeviceHelper` Windows bridge + FastAPI `/api/v1/devices` endpoints supporting Canon, Sharp, and Epson scanners/printers with GitHub Actions Windows build job.
