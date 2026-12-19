@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.api.v1 import audit, auth, dashboard, users
+from backend.api.v1 import audit, auth, cases, clients, contracts_team, dashboard, sessions_tasks, users
 from backend.core.config import get_settings
 from backend.core.database import Base, SessionLocal, engine
+import backend.models.core  # noqa: F401
+import backend.models.office  # noqa: F401
 from backend.security.rbac import seed_roles_and_permissions
 
 
@@ -22,7 +24,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
-        version=settings.app_version,
+        version="0.3.0-phase-c",
         lifespan=lifespan,
     )
 
@@ -44,12 +46,16 @@ def create_app() -> FastAPI:
         return {
             "status": "ok",
             "app": settings.app_name,
-            "version": settings.app_version,
+            "version": "0.3.0-phase-c",
             "offline_only": settings.offline_only,
         }
 
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(users.router, prefix="/api/v1")
+    app.include_router(clients.router, prefix="/api/v1")
+    app.include_router(cases.router, prefix="/api/v1")
+    app.include_router(sessions_tasks.router, prefix="/api/v1")
+    app.include_router(contracts_team.router, prefix="/api/v1")
     app.include_router(audit.router, prefix="/api/v1")
     app.include_router(dashboard.router, prefix="/api/v1")
     return app

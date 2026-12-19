@@ -12,3 +12,13 @@
   - User Management API & Admin controls (create, edit, role/branch assignment, case ACL, suspend/activate, password reset).
   - Non-financial Dashboard summary API and RTL React/TypeScript Desktop UI + Tauri 2 shell config.
   - Automated unit, integration, and security test suite (`pytest`).
+
+## [0.3.0-phase-c] - 2026-12-19
+### Added
+- **Phase C (Office & Case Management):**
+  - Alembic migration `0002_phase_c_office_and_cases` (`clients`, `cases`, `court_sessions`, `tasks`, `contracts_and_poas`, `staff_profiles`).
+  - Client Management API with normalized Arabic & National ID duplicate prevention.
+  - Case Management API supporting all 10 official statuses, multi-criteria filtering, confidentiality audit logging, and strict Case-Level ACL isolation.
+  - Court Sessions, Tasks, Local Calendar, and Legal Deadline guardrails (requiring explicit legal basis, start event, holiday rules, and mandatory lawyer-review disclaimer).
+  - Contracts & Powers of Attorney module with content search and expiry alerts.
+  - Non-financial Staff Profiles & Team Workload/Performance report + live non-financial Dashboard metrics.
