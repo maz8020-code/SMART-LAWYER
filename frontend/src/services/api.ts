@@ -1,10 +1,28 @@
-import type { AuditEntry, DashboardSummary, LoginResponse, RoleItem, UserProfile } from "../types/api";
+import type {
+  AuditEntry,
+  BackupItem,
+  CaseItem,
+  ClientItem,
+  ContractItem,
+  DashboardSummary,
+  DocumentItem,
+  LegalArticleItem,
+  LoginResponse,
+  RoleItem,
+  SessionItem,
+  TaskItem,
+  UserProfile,
+} from "../types/api";
 
-const API_BASE = "http://127.0.0.1:8765/api/v1";
+const API_BASE =
+  typeof window !== "undefined" && window.location.origin.startsWith("http")
+    ? `${window.location.origin}/api/v1`
+    : "http://127.0.0.1:8765/api/v1";
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string | null): Promise<T> {
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(isForm ? {} : { "Content-Type": "application/json" }),
     ...(options.headers as Record<string, string> | undefined),
   };
   if (token) {
@@ -13,23 +31,27 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ detail: "خطأ في الاتصال بالخادم المحلي." }));
-    throw new Error(body.detail || `HTTP ${res.status}`);
+    const msg = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+    throw new Error(msg || `HTTP ${res.status}`);
   }
-  return res.json() as Promise<T>;
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) {
+    return res.json() as Promise<T>;
+  }
+  return (await res.text()) as unknown as T;
 }
 
 export const api = {
+  baseUrl: API_BASE,
   setupStatus: () => request<{ initialized: boolean; offline_only: boolean }>("/auth/setup-status"),
-  setupInitialAdmin: (data: {
-    username: string;
-    full_name: string;
-    password: string;
-    branch_name: string;
-  }) => request<UserProfile>("/auth/setup-initial-admin", { method: "POST", body: JSON.stringify(data) }),
+  setupInitialAdmin: (data: { username: string; full_name: string; password: string; branch_name: string }) =>
+    request<UserProfile>("/auth/setup-initial-admin", { method: "POST", body: JSON.stringify(data) }),
   login: (username: string, password: string) =>
     request<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) }),
   logout: (token: string) => request("/auth/logout", { method: "POST" }, token),
   dashboard: (token: string) => request<DashboardSummary>("/dashboard/summary", {}, token),
+
+  // Users, Roles & Case ACL
   listUsers: (token: string) => request<UserProfile[]>("/users", {}, token),
   listRoles: (token: string) => request<RoleItem[]>("/roles", {}, token),
   createUser: (
@@ -38,7 +60,101 @@ export const api = {
   ) => request<UserProfile>("/users", { method: "POST", body: JSON.stringify(payload) }, token),
   toggleUserActive: (token: string, userId: string, is_active: boolean) =>
     request<UserProfile>(`/users/${userId}`, { method: "PATCH", body: JSON.stringify({ is_active }) }, token),
-  listAuditLogs: (token: string) => request<AuditEntry[]>("/audit-logs?limit=50", {}, token),
+  grantCaseAcl: (
+    token: string,
+    userId: string,
+    caseId: string,
+    payload: { can_view: boolean; can_edit: boolean; can_upload_documents: boolean; can_run_ai: boolean }
+  ) => request(`/users/${userId}/case-access/${caseId}`, { method: "PUT", body: JSON.stringify(payload) }, token),
+
+  // Clients & Cases
+  listClients: (token: string, q = "") =>
+    request<ClientItem[]>(`/clients${q ? `?q=${encodeURIComponent(q)}` : ""}`, {}, token),
+  createClient: (token: string, payload: Record<string, unknown>) =>
+    request<ClientItem>("/clients", { method: "POST", body: JSON.stringify(payload) }, token),
+  listCases: (token: string, status = "") =>
+    request<CaseItem[]>(`/cases${status ? `?status=${encodeURIComponent(status)}` : ""}`, {}, token),
+  createCase: (token: string, payload: Record<string, unknown>) =>
+    request<CaseItem>("/cases", { method: "POST", body: JSON.stringify(payload) }, token),
+  updateCaseStatus: (token: string, caseId: string, status: string) =>
+    request<CaseItem>(`/cases/${caseId}`, { method: "PATCH", body: JSON.stringify({ status }) }, token),
+
+  // Sessions, Tasks & Contracts
+  listCalendar: (token: string) => request<{ sessions: SessionItem[]; tasks: TaskItem[] }>("/calendar", {}, token),
+  createSession: (token: string, payload: Record<string, unknown>) =>
+    request<SessionItem>("/sessions", { method: "POST", body: JSON.stringify(payload) }, token),
+  listTasks: (token: string) => request<TaskItem[]>("/tasks", {}, token),
+  createTask: (token: string, payload: Record<string, unknown>) =>
+    request<TaskItem>("/tasks", { method: "POST", body: JSON.stringify(payload) }, token),
+  updateTaskStatus: (token: string, taskId: string, status: string) =>
+    request<TaskItem>(`/tasks/${taskId}`, { method: "PATCH", body: JSON.stringify({ status }) }, token),
+  listContracts: (token: string) => request<ContractItem[]>("/contracts", {}, token),
+  createContract: (token: string, payload: Record<string, unknown>) =>
+    request<ContractItem>("/contracts", { method: "POST", body: JSON.stringify(payload) }, token),
+
+  // Documents & OCR
+  listDocuments: (token: string) => request<DocumentItem[]>("/documents", {}, token),
+  uploadDocument: (token: string, formData: FormData) =>
+    request<DocumentItem>("/documents/upload", { method: "POST", body: formData }, token),
+  runOcr: (token: string, docId: string) => request<DocumentItem>(`/documents/${docId}/ocr`, { method: "POST" }, token),
+  verifyDocument: (token: string, docId: string) =>
+    request<{ document_id: string; intact: boolean; sha256_hash?: string }>(`/documents/${docId}/verify-integrity`, {}, token),
+
+  // Yemeni Legal Library
+  searchArticles: (token: string, q = "") =>
+    request<LegalArticleItem[]>(`/legal-library/search${q ? `?q=${encodeURIComponent(q)}` : ""}`, {}, token),
+  createArticle: (token: string, payload: Record<string, unknown>) =>
+    request<LegalArticleItem>("/legal-library/articles", { method: "POST", body: JSON.stringify(payload) }, token),
+
+  // Legal Analysis, CASE LAB & MULTI-AI
+  getAiProviders: (token: string) =>
+    request<{ external_kill_switch: boolean; providers: Array<{ id: string; name: string; is_external: boolean; enabled: boolean }> }>("/ai/providers", {}, token),
+  setKillSwitch: (token: string, blocked: boolean) =>
+    request<{ external_kill_switch: boolean }>(`/ai/kill-switch?blocked=${blocked}`, { method: "POST" }, token),
+  runCaseLab: (token: string, caseId: string) =>
+    request<Record<string, unknown>>(`/analysis/case-lab/${caseId}`, { method: "POST" }, token),
+  runMootCourt: (token: string, caseId: string, defense_argument: string) =>
+    request<Record<string, unknown>>(
+      "/analysis/moot-court",
+      { method: "POST", body: JSON.stringify({ case_id: caseId, defense_argument }) },
+      token
+    ),
+  runSecondOpinion: (token: string, caseId: string, draft_text: string) =>
+    request<Record<string, unknown>>(
+      "/analysis/second-opinion",
+      { method: "POST", body: JSON.stringify({ case_id: caseId, draft_text }) },
+      token
+    ),
+
+  // Unified Search & Exportable Reports
+  unifiedSearch: (token: string, q: string) =>
+    request<{ query: string; total_hits: number; results: Record<string, Array<Record<string, unknown>>> }>(
+      `/search/unified?q=${encodeURIComponent(q)}`,
+      {},
+      token
+    ),
+  exportCasesReport: (token: string, format: "json" | "csv" | "html") =>
+    request<string | Record<string, unknown>>(`/reports/cases?format=${format}`, {}, token),
+
+  // Encrypted Local Backups
+  listBackups: (token: string) => request<BackupItem[]>("/backups", {}, token),
+  createBackup: (token: string, passphrase: string) =>
+    request<BackupItem>("/backups", { method: "POST", body: JSON.stringify({ passphrase, backup_type: "MANUAL" }) }, token),
+  verifyBackup: (token: string, backupId: string, passphrase: string) =>
+    request<{ backup_id: string; integrity_valid: boolean }>(
+      `/backups/${backupId}/verify`,
+      { method: "POST", body: JSON.stringify({ passphrase }) },
+      token
+    ),
+  restoreBackup: (token: string, backupId: string, passphrase: string, target_dir: string) =>
+    request<{ target_dir: string; restored_files_count: number }>(
+      `/backups/${backupId}/restore`,
+      { method: "POST", body: JSON.stringify({ passphrase, target_dir }) },
+      token
+    ),
+
+  // Audit
+  listAuditLogs: (token: string) => request<AuditEntry[]>("/audit-logs?limit=80", {}, token),
   verifyAuditChain: (token: string) =>
     request<{ valid: boolean; total_entries: number; broken_at_seq_id: number | null }>("/audit-logs/verify", {}, token),
 };
