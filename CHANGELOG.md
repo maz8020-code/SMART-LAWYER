@@ -1,5 +1,11 @@
 # سجل التغييرات – SMART LAWYER (المحامي الذكي)
 
+## [1.0.1] – 2026-12-20
+### إصلاح تشغيل المثبّت على Windows 64-bit
+- إصلاح تغليف PyInstaller بإضافة `--paths .` و`--collect-submodules backend` وتضمين `argon2` و`cryptography` لضمان تشغيل `SmartLawyerBackend.exe` فور الضغط على أيقونة سطح المكتب.
+- إضافة كشف التشغيل المسبق لفتح المتصفح تلقائياً إذا كان الخادم يعمل بالفعل، مع انتظار جاهزية `/api/v1/health` وتسجيل الأخطاء في `%LOCALAPPDATA%\SMART-LAWYER\logs\launcher.log`.
+- إضافة اختبار تشغيل حي (`Live Smoke Test`) لملف `SmartLawyerBackend.exe` داخل GitHub Actions قبل توليد المثبّت.
+
 ## [1.0.0] – 2026-12-20
 ### الإصدار التجاري الأول (Windows 10/11 64-bit – Local-First)
 - **المرحلة B (النواة والأمان):** مصادقة Argon2id، جلسات JWT محلية، قفل الخمول التلقائي، قفل المحاولات الفاشلة، 8 أدوار RBAC + عزل صلاحيات القضايا (Case ACL)، وسجل تدقيق مرتبط بسلسلة SHA-256.

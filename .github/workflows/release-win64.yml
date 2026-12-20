@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: "Release version label (e.g. 1.0.0)"
+        description: "Release version label (e.g. 1.0.1)"
         required: false
-        default: "1.0.0"
+        default: "1.0.1"
 
 permissions:
   contents: write
@@ -65,16 +65,55 @@ jobs:
       - name: Bundle Standalone Windows Backend (PyInstaller)
         run: |
           pyinstaller --noconfirm --onedir --name SmartLawyerBackend `
+            --paths . `
             --distpath dist_bundle `
             --add-data "frontend/dist;frontend_dist" `
             --add-data "migrations;migrations" `
             --add-data "alembic.ini;." `
-            --hidden-import "argon2" `
-            --hidden-import "cryptography" `
+            --collect-submodules backend `
+            --collect-all argon2 `
+            --collect-all cryptography `
             --hidden-import "uvicorn.logging" `
             --hidden-import "uvicorn.loops.auto" `
             --hidden-import "uvicorn.protocols.http.auto" `
+            --hidden-import "uvicorn.lifespan.on" `
             backend/desktop_launcher.py
+
+      - name: Live Smoke Test – Boot SmartLawyerBackend.exe on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Resolve-Path "dist_bundle\SmartLawyerBackend\SmartLawyerBackend.exe"
+          $proc = Start-Process -FilePath $exe -ArgumentList "--no-browser","--port","8765" -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Milliseconds 500
+              if ($proc.HasExited) {
+                throw "SmartLawyerBackend.exe exited early with code $($proc.ExitCode)"
+              }
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/v1/health" -TimeoutSec 2
+                if ($health.status -eq "ok") {
+                  $ready = $true
+                  Write-Host "Health OK: $($health | ConvertTo-Json -Compress)"
+                  break
+                }
+              } catch { }
+            }
+            if (-not $ready) {
+              throw "Timed out waiting for SmartLawyerBackend.exe /api/v1/health"
+            }
+            $ui = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -TimeoutSec 5
+            if ($ui.StatusCode -ne 200) {
+              throw "Frontend root returned HTTP $($ui.StatusCode)"
+            }
+            Write-Host "Frontend UI OK (HTTP 200, length=$($ui.Content.Length))"
+          } finally {
+            if ($proc -and -not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force
+            }
+          }
 
       - name: Build Windows 64-bit Installer (Inno Setup 6)
         run: |
@@ -85,7 +124,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $ver = "${{ inputs.release_version }}"
-          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.0.0" }
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.0.1" }
           New-Item -ItemType Directory -Force -Path dist_release | Out-Null
           Copy-Item "dist_installer\*.exe" dist_release\ -Force
           Copy-Item -Recurse -Force documentation dist_bundle\documentation

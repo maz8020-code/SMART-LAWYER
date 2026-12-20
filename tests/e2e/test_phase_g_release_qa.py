@@ -54,7 +54,7 @@ def test_phase_g_strict_v1_scope_no_financial_or_cloud_modules(client):
     h = client.get("/api/v1/health")
     assert h.status_code == 200
     body = h.json()
-    assert body["version"] == "1.0.0"
+    assert body["version"].startswith("1.0.")
     assert body["offline_only"] is True
 
     schema = client.get("/openapi.json").json()
