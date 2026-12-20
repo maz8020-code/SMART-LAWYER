@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from backend.core.database import get_db
 from backend.models.core import (
@@ -252,6 +253,54 @@ def reset_user_password(
     )
     db.commit()
     return {"status": "password_reset"}
+
+
+
+
+@router.delete("/users/{user_id}")
+def delete_user(
+    user_id: str,
+    actor: User = Depends(require_permission("users:manage")),
+    db: Session = Depends(get_db),
+):
+    user = db.execute(
+        select(User).options(joinedload(User.role)).where(User.id == user_id)
+    ).unique().scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستخدم غير موجود.")
+    if user.id == actor.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="لا يمكن للمدير حذف حسابه الشخصي.")
+    if user.role.code == "system_admin":
+        admin_count = db.execute(
+            select(User).join(Role).where(Role.code == "system_admin")
+        ).scalars().all()
+        if len(admin_count) <= 1:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="لا يمكن حذف آخر حساب مدير نظام.")
+
+    uname = user.username
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    db.execute(delete(UserCaseAccess).where(UserCaseAccess.user_id == user.id))
+    db.delete(user)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="لا يمكن حذف هذا المستخدم نهائياً لارتباطه بسجلات قضايا أو مستندات قائمة؛ استخدم خيار (إيقاف) بدلاً من الحذف.",
+        )
+
+    record_audit_event(
+        db,
+        actor_user_id=actor.id,
+        actor_username=actor.username,
+        action_type="USER_DELETED",
+        target_entity="user",
+        target_id=user_id,
+        details={"username": uname},
+    )
+    db.commit()
+    return {"deleted": True, "id": user_id, "username": uname}
 
 
 @router.put("/users/{user_id}/case-access/{case_id}")

@@ -9,7 +9,7 @@ on:
       release_version:
         description: "Release version label (e.g. 1.0.1)"
         required: false
-        default: "1.2.0"
+        default: "1.2.1"
 
 permissions:
   contents: write
@@ -124,7 +124,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $ver = "${{ inputs.release_version }}"
-          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.2.0" }
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.2.1" }
           New-Item -ItemType Directory -Force -Path dist_release | Out-Null
           Copy-Item "dist_installer\*.exe" dist_release\ -Force
           Copy-Item -Recurse -Force documentation dist_bundle\documentation

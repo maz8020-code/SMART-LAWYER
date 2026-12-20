@@ -1,5 +1,10 @@
 # سجل التغييرات – SMART LAWYER (المحامي الذكي)
 
+## [1.2.1] - 2026-12-20
+### Added
+- **User Password Reset, Unlock & Removal:** Added `DELETE /api/v1/users/{user_id}` with self-delete/last-admin protection and foreign-key safety guard, plus in-UI buttons in **إدارة المستخدمين والصلاحيات** to reset any user's password & clear login lockouts, toggle active status, or remove a user with confirmation.
+- **Clearer Add-User Placeholders:** Distinguished login username vs. full name clearly in the Add User form.
+
 ## [1.2.0] - 2026-12-20
 ### Added
 - **Yemeni Legal Library File & Batch Upload:** Added `legal_library_documents` vault-backed storage and endpoints (`GET /api/v1/legal-library/presets`, `POST /api/v1/legal-library/documents/upload`, `GET /api/v1/legal-library/documents`, `GET /api/v1/legal-library/documents/{id}/file`, `DELETE /api/v1/legal-library/documents/{id}`).

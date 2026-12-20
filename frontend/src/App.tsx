@@ -42,6 +42,9 @@ export function App() {
   const [newFullName, setNewFullName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRoleCode, setNewRoleCode] = useState("lawyer");
+  const [resetTarget, setResetTarget] = useState<UserProfile | null>(null);
+  const [resetPwd, setResetPwd] = useState("");
+  const [userNotice, setUserNotice] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -100,6 +103,37 @@ export function App() {
     }
   };
 
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !user || !resetTarget) return;
+    setError(null);
+    setUserNotice(null);
+    try {
+      await api.resetUserPassword(token, resetTarget.id, resetPwd);
+      setUserNotice(`تمت إعادة تعيين كلمة المرور وفك قفل الحساب "${resetTarget.username}" بنجاح.`);
+      setResetTarget(null);
+      setResetPwd("");
+      await refreshData(token, user);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const handleDeleteUser = async (target: UserProfile) => {
+    if (!token || !user) return;
+    if (!window.confirm(`هل أنت متأكد من إزالة المستخدم "${target.full_name}" (${target.username})؟`)) return;
+    setError(null);
+    setUserNotice(null);
+    try {
+      await api.deleteUser(token, target.id);
+      setUserNotice(`تمت إزالة المستخدم "${target.username}" بنجاح.`);
+      if (resetTarget?.id === target.id) setResetTarget(null);
+      await refreshData(token, user);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   const handleLogout = async () => {
     if (token) {
       await api.logout(token).catch(() => undefined);
@@ -153,7 +187,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.2.0)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.2.1)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -188,7 +222,7 @@ export function App() {
       <aside className="sidebar">
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.2.0</span>
+          <span className="brand-badge">SMART LAWYER v1.2.1</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -257,17 +291,41 @@ export function App() {
         {tab === "users" && (
           <div>
             <div className="page-header"><h1>إدارة المستخدمين والصلاحيات</h1></div>
+            {userNotice && <div className="alert alert-ok">{userNotice}</div>}
             <div className="card">
               <h2>إضافة مستخدم جديد</h2>
               <form onSubmit={handleCreateUser} className="form-grid" autoComplete="off">
-                <label className="field-label">اسم المستخدم
-                  <input name="new_staff_username" autoComplete="off" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
+                <label className="field-label">اسم المستخدم (يُستخدم لتسجيل الدخول)
+                  <input
+                    name="new_staff_username"
+                    autoComplete="off"
+                    placeholder="مثال: lawyer1 أو office_manager"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    required
+                  />
                 </label>
                 <label className="field-label">الاسم الكامل
-                  <input name="new_staff_fullname" autoComplete="off" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} required />
+                  <input
+                    name="new_staff_fullname"
+                    autoComplete="off"
+                    placeholder="مثال: محمد سعيد"
+                    value={newFullName}
+                    onChange={(e) => setNewFullName(e.target.value)}
+                    required
+                  />
                 </label>
-                <label className="field-label">كلمة مرور مؤقتة
-                  <input type="password" name="new_staff_secret" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                <label className="field-label">كلمة مرور مؤقتة (8 أحرف فأكثر)
+                  <input
+                    type="password"
+                    name="new_staff_secret"
+                    autoComplete="new-password"
+                    minLength={8}
+                    placeholder="8 أحرف على الأقل"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                  />
                 </label>
                 <label className="field-label">الدور الوظيفي
                   <select value={newRoleCode} onChange={(e) => setNewRoleCode(e.target.value)}>
@@ -277,11 +335,41 @@ export function App() {
                 <button className="btn btn-primary" type="submit">إضافة مستخدم</button>
               </form>
             </div>
+
+            {resetTarget && (
+              <div className="card" style={{ border: "1px solid #d97706", background: "#fffbeb" }}>
+                <h2>إعادة تعيين كلمة المرور وفك القفل: {resetTarget.full_name} ({resetTarget.username})</h2>
+                <form onSubmit={handleResetPassword} className="form-grid" autoComplete="off">
+                  <label className="field-label">كلمة المرور الجديدة (8 أحرف على الأقل)
+                    <input
+                      type="password"
+                      name="reset_staff_secret"
+                      autoComplete="new-password"
+                      minLength={8}
+                      value={resetPwd}
+                      onChange={(e) => setResetPwd(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <div className="row-actions" style={{ alignItems: "flex-end" }}>
+                    <button className="btn btn-primary" type="submit">حفظ وفك القفل</button>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => { setResetTarget(null); setResetPwd(""); }}
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
             <div className="card">
               <h2>فريق المكتب ({users.length})</h2>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th>إجراء</th></tr></thead>
+                  <thead><tr><th>اسم الدخول (المستخدم)</th><th>الاسم الكامل</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr></thead>
                   <tbody>
                     {users.map((u) => (
                       <tr key={u.id}>
@@ -290,9 +378,33 @@ export function App() {
                         <td>{u.role_name_ar}</td>
                         <td><span className={`pill ${u.is_active ? "pill-ok" : "pill-err"}`}>{u.is_active ? "نشط" : "موقوف"}</span></td>
                         <td>
-                          <button className="btn btn-outline btn-sm" onClick={() => api.toggleUserActive(token, u.id, !u.is_active).then(() => refreshData(token, user))}>
-                            {u.is_active ? "إيقاف" : "تفعيل"}
-                          </button>
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => { setResetTarget(u); setResetPwd(""); setUserNotice(null); setError(null); }}
+                            >
+                              تعيين كلمة المرور / فك القفل
+                            </button>
+                            {u.id !== user.id && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => api.toggleUserActive(token, u.id, !u.is_active).then(() => { setUserNotice(`تم تحديث حالة "${u.username}".`); return refreshData(token, user); }).catch((e) => setError(e.message))}
+                                >
+                                  {u.is_active ? "إيقاف" : "تفعيل"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => handleDeleteUser(u)}
+                                >
+                                  إزالة
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

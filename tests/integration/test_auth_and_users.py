@@ -107,3 +107,51 @@ def test_user_suspension_immediately_revokes_session_and_dashboard_is_non_financ
     assert body["security"]["audit_chain_valid"] is True
     for forbidden_key in ("fees", "expenses", "revenues", "invoices", "billing"):
         assert forbidden_key not in str(body).lower()
+
+
+def test_admin_delete_user_and_self_delete_blocked(client):
+    r = client.post(
+        "/api/v1/auth/setup-initial-admin",
+        json={
+            "username": "admin_del",
+            "full_name": "مدير النظام",
+            "password": "StrongPassword!123",
+            "branch_name": "عدن",
+        },
+    )
+    assert r.status_code == 201
+    admin_id = r.json()["id"]
+    tok = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin_del", "password": "StrongPassword!123"},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    # Cannot delete self
+    self_del = client.delete(f"/api/v1/users/{admin_id}", headers=headers)
+    assert self_del.status_code == 400
+
+    # Create and delete a staff user
+    created = client.post(
+        "/api/v1/users",
+        headers=headers,
+        json={
+            "username": "temp_staff",
+            "full_name": "موظف مؤقت",
+            "password": "TempPassword!123",
+            "role_code": "read_only",
+        },
+    )
+    assert created.status_code == 201
+    uid = created.json()["id"]
+
+    del_res = client.delete(f"/api/v1/users/{uid}", headers=headers)
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted"] is True
+
+    # Deleted user can no longer login
+    login_after = client.post(
+        "/api/v1/auth/login",
+        json={"username": "temp_staff", "password": "TempPassword!123"},
+    )
+    assert login_after.status_code == 401

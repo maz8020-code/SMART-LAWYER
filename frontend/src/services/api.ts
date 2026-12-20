@@ -62,6 +62,10 @@ export const api = {
   ) => request<UserProfile>("/users", { method: "POST", body: JSON.stringify(payload) }, token),
   toggleUserActive: (token: string, userId: string, is_active: boolean) =>
     request<UserProfile>(`/users/${userId}`, { method: "PATCH", body: JSON.stringify({ is_active }) }, token),
+  resetUserPassword: (token: string, userId: string, new_password: string) =>
+    request<{ status: string }>(`/users/${userId}/reset-password`, { method: "POST", body: JSON.stringify({ new_password }) }, token),
+  deleteUser: (token: string, userId: string) =>
+    request<{ deleted: boolean; id: string; username: string }>(`/users/${userId}`, { method: "DELETE" }, token),
   grantCaseAcl: (
     token: string,
     userId: string,
