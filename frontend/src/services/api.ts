@@ -52,6 +52,7 @@ export const api = {
     request<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) }),
   logout: (token: string) => request("/auth/logout", { method: "POST" }, token),
   dashboard: (token: string) => request<DashboardSummary>("/dashboard/summary", {}, token),
+  networkInfo: () => request<{ lan_enabled: boolean; bind_host: string; port: number; local_url: string; lan_urls: string[]; note_ar: string }>("/network/info"),
 
   // Users, Roles & Case ACL
   listUsers: (token: string) => request<UserProfile[]>("/users", {}, token),

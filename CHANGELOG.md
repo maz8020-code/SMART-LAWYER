@@ -1,5 +1,10 @@
 # سجل التغييرات – SMART LAWYER (المحامي الذكي)
 
+## [1.3.0] - 2026-12-20
+### Added
+- **Single-Host Office LAN & Mobile Access:** Main Windows PC now binds to `0.0.0.0:8765` by default with RFC1918 private-LAN CORS, SQLite `WAL + busy_timeout=10000`, `GET /api/v1/network/info`, a live copyable Office LAN URL card on the Dashboard, and `scripts/enable_office_lan_firewall.ps1` (private network profile only).
+- **Mobile-Responsive Arabic RTL UI:** Added sticky mobile header and slide-in navigation drawer so lawyers and staff can sign in and edit cases, clients, sessions, and law library files from any smartphone or PC on the office Wi-Fi, saving directly to the single central database.
+
 ## [1.2.1] - 2026-12-20
 ### Added
 - **User Password Reset, Unlock & Removal:** Added `DELETE /api/v1/users/{user_id}` with self-delete/last-admin protection and foreign-key safety guard, plus in-UI buttons in **إدارة المستخدمين والصلاحيات** to reset any user's password & clear login lockouts, toggle active status, or remove a user with confirmation.

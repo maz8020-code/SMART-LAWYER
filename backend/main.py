@@ -1,3 +1,4 @@
+import socket
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
@@ -59,6 +60,33 @@ def _resolve_frontend_dist() -> Path | None:
     return None
 
 
+
+
+def _detect_local_lan_ips() -> list[str]:
+    """Detect local private IPv4 addresses on the office LAN without sending internet traffic."""
+    found: list[str] = []
+    # Method 1: UDP socket routing table lookup (no packets sent)
+    for probe in ("192.168.1.1", "10.0.0.1"):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect((probe, 80))
+            ip = s.getsockname()[0]
+            s.close()
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254.") and ip not in found:
+                found.append(ip)
+        except OSError:
+            pass
+    # Method 2: hostname IPv4 resolution
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254.") and ip not in found:
+                found.append(ip)
+    except OSError:
+        pass
+    return found
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
@@ -73,10 +101,26 @@ def create_app() -> FastAPI:
             "http://localhost:8765",
             "tauri://localhost",
         ],
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    @app.get("/api/v1/network/info")
+    def network_info():
+        bind_host = os.environ.get("SMART_LAWYER_BIND_HOST", "0.0.0.0")
+        port = int(os.environ.get("SMART_LAWYER_PORT", "8765"))
+        ips = _detect_local_lan_ips()
+        lan_enabled = bind_host in ("0.0.0.0", "::")
+        return {
+            "lan_enabled": lan_enabled,
+            "bind_host": bind_host,
+            "port": port,
+            "local_url": f"http://127.0.0.1:{port}",
+            "lan_urls": [f"http://{ip}:{port}" for ip in ips],
+            "note_ar": "افتح هذا الرابط من أي كمبيوتر أو جوال متصل بنفس شبكة الواي فاي/المكتب؛ جميع التعديلات تُحفظ مباشرةً على هذا الجهاز الرئيسي.",
+        }
 
     @app.get("/api/v1/health")
     def health():

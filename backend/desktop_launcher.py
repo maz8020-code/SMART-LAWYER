@@ -65,7 +65,7 @@ def _show_error_dialog(title: str, message: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="SMART LAWYER – المحامي الذكي (Local Desktop Server)")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
@@ -79,7 +79,10 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    url = f"http://{args.host}:{args.port}"
+    os.environ["SMART_LAWYER_BIND_HOST"] = args.host
+    os.environ["SMART_LAWYER_PORT"] = str(args.port)
+    local_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    url = f"http://{local_host}:{args.port}"
     # If SMART LAWYER is already running, just open the browser window instead of crashing on port bind
     if _is_server_ready(url):
         logging.info("SMART LAWYER is already running at %s; opening browser.", url)

@@ -155,3 +155,12 @@ def test_admin_delete_user_and_self_delete_blocked(client):
         json={"username": "temp_staff", "password": "TempPassword!123"},
     )
     assert login_after.status_code == 401
+
+
+def test_network_info_endpoint(client):
+    res = client.get("/api/v1/network/info")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["port"] == 8765
+    assert "local_url" in data
+    assert isinstance(data["lan_urls"], list)

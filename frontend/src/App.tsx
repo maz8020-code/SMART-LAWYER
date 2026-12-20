@@ -45,6 +45,9 @@ export function App() {
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null);
   const [resetPwd, setResetPwd] = useState("");
   const [userNotice, setUserNotice] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [netInfo, setNetInfo] = useState<{ lan_enabled: boolean; lan_urls: string[]; local_url: string; port: number; note_ar: string } | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -187,7 +190,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.2.1)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.3.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -222,7 +225,7 @@ export function App() {
       <aside className="sidebar">
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.2.1</span>
+          <span className="brand-badge">SMART LAWYER v1.3.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -256,6 +259,39 @@ export function App() {
               <div className="kpi-card"><div className="kpi-label">عقود تنتهي خلال 30 يوماً</div><div className="kpi-value">{summary.metrics.expiring_contracts_30d}</div></div>
               <div className="kpi-card ok"><div className="kpi-label">المستخدمون النشطون</div><div className="kpi-value">{summary.metrics.active_users} / {summary.metrics.total_users}</div></div>
             </div>
+            {netInfo && (
+              <div className="card" style={{ borderInlineStart: "4px solid #047857" }}>
+                <h2>رابط دخول أجهزة المكتب والجوالات (الشبكة المحلية LAN)</h2>
+                <p style={{ margin: "0 0 8px", fontSize: 13.5, color: "#475569" }}>{netInfo.note_ar}</p>
+                {netInfo.lan_urls.length > 0 ? (
+                  netInfo.lan_urls.map((u) => (
+                    <div key={u} className="lan-url-box">
+                      <span className="mono" style={{ fontSize: 15, fontWeight: 700, color: "#1a365d" }}>{u}</span>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(u).catch(() => {});
+                          setCopiedUrl(u);
+                          setTimeout(() => setCopiedUrl(null), 2500);
+                        }}
+                      >
+                        {copiedUrl === u ? "✓ تم النسخ" : "نسخ الرابط"}
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="lan-url-box">
+                    <span className="mono">{netInfo.local_url}</span>
+                    <span style={{ fontSize: 12.5, color: "#64748b" }}>(تأكد من اتصال الجهاز بشبكة الواي فاي/المكتب ليظهر عنوان IP المحلي)</span>
+                  </div>
+                )}
+                <div style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
+                  ملاحظة: إذا منع جدار حماية Windows اتصال الأجهزة الأخرى، شغّل ملف <span className="mono">scripts\enable_office_lan_firewall.ps1</span> كمسؤول مرة واحدة فقط.
+                </div>
+              </div>
+            )}
+
             <div className="card">
               <h2>آخر العمليات المسجّلة</h2>
               <div className="table-wrap">
@@ -444,6 +480,7 @@ export function App() {
           </div>
         )}
       </main>
+      </div>
     </div>
   );
 }

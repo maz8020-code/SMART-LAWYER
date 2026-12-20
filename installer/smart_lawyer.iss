@@ -1,6 +1,6 @@
 ; SMART LAWYER – المحامي الذكي v1.0.0 Windows 64-bit Installer (Inno Setup 6)
 #define MyAppName "SMART LAWYER"
-#define MyAppVersion "1.2.1"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "SMART LAWYER Legal Tech"
 #define MyAppExeName "SmartLawyerBackend.exe"
 
@@ -33,6 +33,7 @@ Source: "..\dist_bundle\SmartLawyerBackend\*"; DestDir: "{app}\backend"; Flags: 
 Source: "..\dist_bundle\device-helper\*"; DestDir: "{app}\device-helper"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\documentation\*"; DestDir: "{app}\documentation"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\scripts\run_smart_lawyer.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "..\scripts\enable_office_lan_firewall.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\SMART LAWYER"; Filename: "{app}\backend\{#MyAppExeName}"
