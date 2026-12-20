@@ -66,6 +66,8 @@ def test_storage_info_and_migration_blocks_os_drive(client, tmp_path, monkeypatc
     sample_pdf = vault_orig / "sample_case_doc.pdf"
     sample_pdf.write_bytes(b"%PDF-1.4\n%test\n")
 
+    # On Windows CI runners tmp_path is on C:, so simulate OS drive Z: for the valid non-OS migration step
+    monkeypatch.setenv("SMART_LAWYER_SYSTEM_DRIVE", "Z:")
     new_root = tmp_path / "D_DRIVE_SMART_LAWYER_DATA"
     ok = client.post(
         "/api/v1/storage/migrate",
