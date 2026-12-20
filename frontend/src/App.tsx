@@ -190,7 +190,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.3.0)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.3.1)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -221,15 +221,24 @@ export function App() {
   ];
 
   return (
-    <div className="app-layout">
-      <aside className="sidebar">
+    <div>
+      <header className="mobile-topbar">
+        <button type="button" className="mobile-menu-btn" onClick={() => setMobileMenuOpen((v) => !v)}>
+          {mobileMenuOpen ? "✕ إغلاق" : "☰ القائمة"}
+        </button>
+        <strong>المحامي الذكي</strong>
+        <span style={{ fontSize: 12, color: "#cbd5e1" }}>{user.full_name}</span>
+      </header>
+      <div className={`sidebar-backdrop ${mobileMenuOpen ? "mobile-open" : ""}`} onClick={() => setMobileMenuOpen(false)}></div>
+      <div className="app-layout">
+      <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.3.0</span>
+          <span className="brand-badge">SMART LAWYER v1.3.1</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
-          <button key={item.id} className={`nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
+          <button key={item.id} className={`nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => { setTab(item.id); setMobileMenuOpen(false); }}>
             {item.label}
           </button>
         ))}
