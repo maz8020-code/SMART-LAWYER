@@ -1,6 +1,10 @@
 from contextlib import asynccontextmanager
+import os
+from pathlib import Path
+import sys
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from backend.api.v1 import (
     analysis_ai,
     audit,
@@ -39,9 +43,25 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+def _resolve_frontend_dist() -> Path | None:
+    """Locate built React RTL UI when packaged for Windows standalone distribution."""
+    candidates = []
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        candidates.append(Path(sys._MEIPASS) / "frontend_dist")
+        candidates.append(Path(sys.executable).resolve().parent / "frontend_dist")
+    env_dist = os.environ.get("SMART_LAWYER_FRONTEND_DIST")
+    if env_dist:
+        candidates.append(Path(env_dist))
+    candidates.append(Path(__file__).resolve().parent.parent / "frontend" / "dist")
+    for path in candidates:
+        if path.is_dir() and (path / "index.html").is_file():
+            return path
+    return None
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title=settings.app_name, version="0.6.0-phase-f", lifespan=lifespan)
+    app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 
     app.add_middleware(
         CORSMiddleware,
@@ -49,6 +69,8 @@ def create_app() -> FastAPI:
             "http://localhost:1420",
             "http://127.0.0.1:1420",
             "http://localhost:5173",
+            "http://127.0.0.1:8765",
+            "http://localhost:8765",
             "tauri://localhost",
         ],
         allow_credentials=True,
@@ -58,7 +80,12 @@ def create_app() -> FastAPI:
 
     @app.get("/api/v1/health")
     def health():
-        return {"status": "ok", "app": settings.app_name, "version": "0.6.0-phase-f", "offline_only": settings.offline_only}
+        return {
+            "status": "ok",
+            "app": settings.app_name,
+            "version": settings.app_version,
+            "offline_only": settings.offline_only,
+        }
 
     for r in (
         auth.router, users.router, clients.router, cases.router,
@@ -68,6 +95,11 @@ def create_app() -> FastAPI:
         audit.router, dashboard.router,
     ):
         app.include_router(r, prefix="/api/v1")
+
+    frontend_dist = _resolve_frontend_dist()
+    if frontend_dist is not None:
+        app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="frontend")
+
     return app
 
 
