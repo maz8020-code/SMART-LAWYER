@@ -6,7 +6,9 @@ import type {
   ContractItem,
   DashboardSummary,
   DocumentItem,
+  LawPresetItem,
   LegalArticleItem,
+  LegalLibraryDocItem,
   LoginResponse,
   RoleItem,
   SessionItem,
@@ -100,11 +102,38 @@ export const api = {
   verifyDocument: (token: string, docId: string) =>
     request<{ document_id: string; intact: boolean; sha256_hash?: string }>(`/documents/${docId}/verify-integrity`, {}, token),
 
-  // Yemeni Legal Library
+  // Yemeni Legal Library (Articles + Uploaded Law PDFs/Images + Presets)
+  listLawPresets: (token: string) =>
+    request<LawPresetItem[]>("/legal-library/presets", {}, token),
   searchArticles: (token: string, q = "") =>
     request<LegalArticleItem[]>(`/legal-library/search${q ? `?q=${encodeURIComponent(q)}` : ""}`, {}, token),
   createArticle: (token: string, payload: Record<string, unknown>) =>
     request<LegalArticleItem>("/legal-library/articles", { method: "POST", body: JSON.stringify(payload) }, token),
+  listLegalDocuments: (token: string, q = "", lawCategory = "ALL") => {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set("q", q.trim());
+    if (lawCategory && lawCategory !== "ALL") params.set("law_category", lawCategory);
+    const qs = params.toString();
+    return request<LegalLibraryDocItem[]>(`/legal-library/documents${qs ? `?${qs}` : ""}`, {}, token);
+  },
+  uploadLegalDocuments: (token: string, formData: FormData) =>
+    request<{ uploaded_count: number; legal_status: string; documents: LegalLibraryDocItem[] }>(
+      "/legal-library/documents/upload",
+      { method: "POST", body: formData },
+      token
+    ),
+  fetchLegalDocumentBlob: async (token: string, docId: string, download = false): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/legal-library/documents/${docId}/file?download=${download}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({ detail: "تعذر فتح الملف." }));
+      throw new Error(typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`);
+    }
+    return res.blob();
+  },
+  deleteLegalDocument: (token: string, docId: string) =>
+    request<{ deleted: boolean; id: string }>(`/legal-library/documents/${docId}`, { method: "DELETE" }, token),
 
   // Legal Analysis, CASE LAB & MULTI-AI
   getAiProviders: (token: string) =>

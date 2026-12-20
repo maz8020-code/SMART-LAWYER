@@ -165,3 +165,37 @@ export interface BackupItem {
   status: string;
   created_at: string;
 }
+
+export interface LawPresetItem {
+  code: string;
+  title_ar: string;
+  legislation_type: string;
+  default_law_number: string | null;
+  default_issue_year: number | null;
+}
+
+export interface LegalLibraryDocItem {
+  id: string;
+  jurisdiction_code: string;
+  law_category: string;
+  law_category_label: string;
+  legislation_name: string;
+  law_number: string | null;
+  issue_year: number | null;
+  official_source: string | null;
+  legal_status: string;
+  needs_verification: boolean;
+  original_filename: string;
+  mime_type: string;
+  file_extension: string;
+  file_size_bytes: number;
+  sha256_hash: string;
+  ocr_status: string;
+  ocr_confidence_score: number | null;
+  requires_manual_review: boolean;
+  ocr_warning: string;
+  has_extracted_text: boolean;
+  extracted_preview: string | null;
+  notes: string | null;
+  uploaded_at: string;
+}

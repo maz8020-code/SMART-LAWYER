@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../services/api";
-import type { BackupItem, CaseItem, DocumentItem, LegalArticleItem } from "../types/api";
+import type { BackupItem, CaseItem, DocumentItem, LawPresetItem, LegalArticleItem, LegalLibraryDocItem } from "../types/api";
 
 export function DocumentsPage({ token }: { token: string }) {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -28,7 +28,7 @@ export function DocumentsPage({ token }: { token: string }) {
       const fd = new FormData();
       fd.append("file", file);
       if (caseId) fd.append("case_id", caseId);
-      fd.append("category", category);
+      fd.append("doc_category", category);
       await api.uploadDocument(token, fd);
       setFile(null);
       setMsg("تم حفظ الأصل في الخزينة للقراءة فقط مع بصمة SHA-256.");
@@ -94,24 +94,152 @@ export function DocumentsPage({ token }: { token: string }) {
 }
 
 export function LegalLibraryPage({ token }: { token: string }) {
+  const [subTab, setSubTab] = useState<"files" | "articles">("files");
+  const [presets, setPresets] = useState<LawPresetItem[]>([]);
+  const [lawDocs, setLawDocs] = useState<LegalLibraryDocItem[]>([]);
   const [articles, setArticles] = useState<LegalArticleItem[]>([]);
+
+  // File upload state
+  const [selectedPreset, setSelectedPreset] = useState("PENAL_CODE");
+  const [docLawName, setDocLawName] = useState("قانون الجرائم والعقوبات اليمني");
+  const [docLawNumber, setDocLawNumber] = useState("12");
+  const [docIssueYear, setDocIssueYear] = useState("1994");
+  const [docSource, setDocSource] = useState("");
+  const [docStatus, setDocStatus] = useState("IN_FORCE");
+  const [docNotes, setDocNotes] = useState("");
+  const [autoExtract, setAutoExtract] = useState(true);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  // Filter state for uploaded law files
+  const [filterCat, setFilterCat] = useState("ALL");
+  const [docSearch, setDocSearch] = useState("");
+
+  // Text article form state
   const [q, setQ] = useState("");
-  const [lawName, setLawName] = useState("");
+  const [artPreset, setArtPreset] = useState("PENAL_CODE");
+  const [lawName, setLawName] = useState("قانون الجرائم والعقوبات اليمني");
   const [artNum, setArtNum] = useState("");
   const [artText, setArtText] = useState("");
   const [source, setSource] = useState("");
   const [status, setStatus] = useState("IN_FORCE");
+
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const load = async (search = q) => {
-    try { setArticles(await api.searchArticles(token, search)); }
-    catch (e) { setErr((e as Error).message); }
+  const loadAll = async (searchDocs = docSearch, cat = filterCat, searchArts = q) => {
+    try {
+      const [ps, ds, arts] = await Promise.all([
+        api.listLawPresets(token),
+        api.listLegalDocuments(token, searchDocs, cat),
+        api.searchArticles(token, searchArts),
+      ]);
+      setPresets(ps);
+      setLawDocs(ds);
+      setArticles(arts);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   };
-  useEffect(() => { load(""); }, [token]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setErr(null); setMsg(null);
+  useEffect(() => {
+    loadAll("", "ALL", "");
+  }, [token]);
+
+  const applyDocPreset = (code: string) => {
+    setSelectedPreset(code);
+    const found = presets.find((p) => p.code === code);
+    if (found) {
+      setDocLawName(code === "CUSTOM" ? "" : found.title_ar);
+      setDocLawNumber(found.default_law_number || "");
+      setDocIssueYear(found.default_issue_year ? String(found.default_issue_year) : "");
+    }
+  };
+
+  const applyArticlePreset = (code: string) => {
+    setArtPreset(code);
+    const found = presets.find((p) => p.code === code);
+    if (found) {
+      setLawName(code === "CUSTOM" ? "" : found.title_ar);
+    }
+  };
+
+  const handleUploadFiles = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedFiles.length === 0) {
+      setErr("يرجى اختيار صورة قانون أو ملف PDF أو مجموعة ملفات أولاً.");
+      return;
+    }
+    setErr(null);
+    setMsg(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      selectedFiles.forEach((f) => fd.append("files", f));
+      fd.append("law_category", selectedPreset);
+      fd.append("legislation_name", docLawName.trim());
+      if (docLawNumber.trim()) fd.append("law_number", docLawNumber.trim());
+      if (docIssueYear.trim()) fd.append("issue_year", docIssueYear.trim());
+      if (docSource.trim()) fd.append("official_source", docSource.trim());
+      fd.append("legal_status", docStatus);
+      if (docNotes.trim()) fd.append("notes", docNotes.trim());
+      fd.append("auto_extract_text", String(autoExtract));
+
+      const res = await api.uploadLegalDocuments(token, fd);
+      setSelectedFiles([]);
+      setDocNotes("");
+      const inputEl = document.getElementById("legal-lib-file-input") as HTMLInputElement | null;
+      if (inputEl) inputEl.value = "";
+      setMsg(
+        res.legal_status === "UNVERIFIED"
+          ? `تم حفظ ${res.uploaded_count} ملف/ملفات في المكتبة القانونية مع بصمة SHA-256 (بوسم UNVERIFIED لعدم إدخال المصدر الرسمي).`
+          : `تم حفظ ${res.uploaded_count} ملف/ملفات موثّقة في المكتبة القانونية بنجاح مع بصمة SHA-256.`
+      );
+      await loadAll(docSearch, filterCat, q);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const openOrDownloadDoc = async (doc: LegalLibraryDocItem, download: boolean) => {
+    setErr(null);
+    try {
+      const blob = await api.fetchLegalDocumentBlob(token, doc.id, download);
+      const url = URL.createObjectURL(blob);
+      if (download) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = doc.original_filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
+  const removeDoc = async (doc: LegalLibraryDocItem) => {
+    setErr(null);
+    setMsg(null);
+    try {
+      await api.deleteLegalDocument(token, doc.id);
+      setMsg(`تم حذف الملف "${doc.original_filename}" من المكتبة.`);
+      await loadAll(docSearch, filterCat, q);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
+  const submitArticle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setMsg(null);
     try {
       const created = await api.createArticle(token, {
         jurisdiction_code: "YE",
@@ -121,62 +249,339 @@ export function LegalLibraryPage({ token }: { token: string }) {
         official_source: source || null,
         legal_status: status,
       });
-      setLawName(""); setArtNum(""); setArtText(""); setSource("");
-      setMsg(created.legal_status === "UNVERIFIED"
-        ? "تم الحفظ بوسم UNVERIFIED تلقائياً لعدم إدخال مصدر رسمي موثّق."
-        : "تم حفظ المادة القانونية الموثّقة بنجاح.");
-      await load();
-    } catch (e) { setErr((e as Error).message); }
+      setArtNum("");
+      setArtText("");
+      setSource("");
+      setMsg(
+        created.legal_status === "UNVERIFIED"
+          ? "تم الحفظ بوسم UNVERIFIED تلقائياً لعدم إدخال مصدر رسمي موثّق."
+          : "تم حفظ المادة القانونية الموثّقة بنجاح."
+      );
+      await loadAll(docSearch, filterCat, q);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
+  const formatSize = (bytes: number) => {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   };
 
   return (
     <div>
-      <div className="page-header"><h1>المكتبة القانونية اليمنية (YE)</h1></div>
+      <div className="page-header">
+        <h1>المكتبة القانونية اليمنية (YE)</h1>
+        <div className="row-actions">
+          <button
+            type="button"
+            className={`btn ${subTab === "files" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => setSubTab("files")}
+          >
+            ملفات وصور القوانين ({lawDocs.length})
+          </button>
+          <button
+            type="button"
+            className={`btn ${subTab === "articles" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => setSubTab("articles")}
+          >
+            المواد القانونية النصية ({articles.length})
+          </button>
+        </div>
+      </div>
+
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
-      <div className="card">
-        <h2>إضافة مادة قانونية</h2>
-        <form onSubmit={submit} className="form-stack" autoComplete="off">
-          <div className="form-grid">
-            <label className="field-label">اسم القانون / التشريع<input value={lawName} onChange={(e) => setLawName(e.target.value)} required /></label>
-            <label className="field-label">رقم المادة<input value={artNum} onChange={(e) => setArtNum(e.target.value)} required /></label>
-            <label className="field-label">المصدر الرسمي (الجريدة الرسمية / المرجع)<input value={source} onChange={(e) => setSource(e.target.value)} placeholder="يُوسم UNVERIFIED إن تُرك فارغاً" /></label>
-            <label className="field-label">الحالة
-              <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="IN_FORCE">ساري (IN_FORCE)</option>
-                <option value="AMENDED">معدّل (AMENDED)</option>
-                <option value="REPEALED">ملغى (REPEALED)</option>
-                <option value="UNVERIFIED">غير موثّق (UNVERIFIED)</option>
-              </select>
-            </label>
+
+      {subTab === "files" && (
+        <>
+          <div className="card">
+            <h2>رفع صورة قانون أو ملف PDF أو مجموعة ملفات</h2>
+            <form onSubmit={handleUploadFiles}>
+              <div className="form-grid">
+                <label className="field-label">
+                  تهيئة سريعة للقانون (التصنيف)
+                  <select value={selectedPreset} onChange={(e) => applyDocPreset(e.target.value)}>
+                    {presets.map((p) => (
+                      <option key={p.code} value={p.code}>{p.title_ar}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field-label">
+                  اسم القانون / التشريع
+                  <input
+                    value={docLawName}
+                    onChange={(e) => setDocLawName(e.target.value)}
+                    placeholder="مثال: قانون الجرائم والعقوبات اليمني"
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  رقم القانون (اختياري)
+                  <input
+                    value={docLawNumber}
+                    onChange={(e) => setDocLawNumber(e.target.value)}
+                    placeholder="مثال: 12"
+                  />
+                </label>
+                <label className="field-label">
+                  سنة الإصدار (اختياري)
+                  <input
+                    type="number"
+                    value={docIssueYear}
+                    onChange={(e) => setDocIssueYear(e.target.value)}
+                    placeholder="1994"
+                  />
+                </label>
+                <label className="field-label">
+                  المصدر الرسمي (الجريدة الرسمية / المرجع)
+                  <input
+                    value={docSource}
+                    onChange={(e) => setDocSource(e.target.value)}
+                    placeholder="يُوسم UNVERIFIED إن تُرك فارغاً"
+                  />
+                </label>
+                <label className="field-label">
+                  الحالة القانونية
+                  <select value={docStatus} onChange={(e) => setDocStatus(e.target.value)}>
+                    <option value="IN_FORCE">ساري (IN_FORCE)</option>
+                    <option value="AMENDED">معدّل (AMENDED)</option>
+                    <option value="REPEALED">ملغى (REPEALED)</option>
+                    <option value="UNVERIFIED">غير موثّق (UNVERIFIED)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="form-grid" style={{ marginTop: 12 }}>
+                <label className="field-label" style={{ gridColumn: "1 / -1" }}>
+                  اختيار ملف PDF أو صورة قانون أو مجموعة ملفات دفعة واحدة (PDF / PNG / JPG / TIFF / DOCX)
+                  <input
+                    id="legal-lib-file-input"
+                    type="file"
+                    multiple
+                    accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.docx,.doc"
+                    onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
+                  />
+                </label>
+                <label className="field-label" style={{ gridColumn: "1 / -1" }}>
+                  ملاحظات حول الملفات (اختياري)
+                  <input
+                    value={docNotes}
+                    onChange={(e) => setDocNotes(e.target.value)}
+                    placeholder="مثال: النسخة الكاملة مع تعديلات 2020 أو صفحات الباب الثالث..."
+                  />
+                </label>
+              </div>
+
+              {selectedFiles.length > 0 && (
+                <div style={{ marginTop: 10, padding: 10, background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <strong style={{ fontSize: 13 }}>الملفات المحددة للرفع ({selectedFiles.length}):</strong>
+                  <ul style={{ margin: "6px 0 0", paddingRight: 18, fontSize: 12.5 }}>
+                    {selectedFiles.map((f, idx) => (
+                      <li key={`${f.name}-${idx}`}>
+                        {f.name} <span style={{ color: "#64748b" }}>({formatSize(f.size)})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={autoExtract}
+                    onChange={(e) => setAutoExtract(e.target.checked)}
+                    style={{ width: "auto" }}
+                  />
+                  استخراج النص تلقائياً من PDF/الصور لتفعيل البحث داخل محتوى القانون
+                </label>
+                <button className="btn btn-primary" type="submit" disabled={uploading}>
+                  {uploading ? "جاري الرفع والأرشفة..." : `رفع وحفظ في المكتبة (${selectedFiles.length || 1})`}
+                </button>
+              </div>
+            </form>
           </div>
-          <label className="field-label">نص المادة<textarea value={artText} onChange={(e) => setArtText(e.target.value)} required /></label>
-          <div><button className="btn btn-primary" type="submit">حفظ في المكتبة</button></div>
-        </form>
-      </div>
-      <div className="card">
-        <h2>البحث في المواد ({articles.length})</h2>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          <input placeholder="ابحث باسم القانون أو نص المادة..." value={q} onChange={(e) => setQ(e.target.value)} />
-          <button className="btn btn-outline" onClick={() => load(q)}>بحث</button>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>القانون</th><th>المادة</th><th>النص</th><th>الحالة</th></tr></thead>
-            <tbody>
-              {articles.map((a) => (
-                <tr key={a.id}>
-                  <td><strong>{a.legislation_name}</strong><div style={{ fontSize: 11.5, color: "#64748b" }}>{a.official_source || "بدون مصدر رسمي"}</div></td>
-                  <td className="mono">{a.article_number}</td>
-                  <td>{a.article_text}</td>
-                  <td><span className={`pill ${a.legal_status === "IN_FORCE" ? "pill-ok" : "pill-warn"}`}>{a.legal_status}</span></td>
-                </tr>
+
+          <div className="card">
+            <h2>مكتبة ملفات القوانين المحفوظة ({lawDocs.length})</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${filterCat === "ALL" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => {
+                  setFilterCat("ALL");
+                  loadAll(docSearch, "ALL", q);
+                }}
+              >
+                الكل
+              </button>
+              {presets.map((p) => (
+                <button
+                  key={p.code}
+                  type="button"
+                  className={`btn btn-sm ${filterCat === p.code ? "btn-primary" : "btn-outline"}`}
+                  onClick={() => {
+                    setFilterCat(p.code);
+                    loadAll(docSearch, p.code, q);
+                  }}
+                >
+                  {p.title_ar}
+                </button>
               ))}
-              {articles.length === 0 && <tr><td colSpan={4}>لا توجد مواد قانونية مضافة بعد.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </div>
+
+            <div className="row-actions" style={{ marginBottom: 12 }}>
+              <input
+                style={{ flex: 1 }}
+                value={docSearch}
+                onChange={(e) => setDocSearch(e.target.value)}
+                placeholder="ابحث باسم القانون أو اسم الملف أو داخل نص ملفات PDF..."
+              />
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => loadAll(docSearch, filterCat, q)}
+              >
+                بحث
+              </button>
+            </div>
+
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>القانون والتصنيف</th>
+                    <th>الملف والحجم</th>
+                    <th>الحالة</th>
+                    <th>استخراج النص / البصمة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lawDocs.map((d) => (
+                    <tr key={d.id}>
+                      <td>
+                        <strong>{d.legislation_name}</strong>
+                        <div style={{ fontSize: 11.5, color: "#64748b" }}>
+                          {d.law_category_label}
+                          {d.law_number ? ` — رقم ${d.law_number}` : ""}
+                          {d.issue_year ? ` لسنة ${d.issue_year}` : ""}
+                        </div>
+                        {d.notes && <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>{d.notes}</div>}
+                      </td>
+                      <td>
+                        <div>{d.original_filename}</div>
+                        <div style={{ fontSize: 11.5, color: "#64748b" }}>{formatSize(d.file_size_bytes)} • {d.file_extension.toUpperCase()}</div>
+                      </td>
+                      <td>
+                        <span className={`pill ${d.legal_status === "IN_FORCE" ? "pill-ok" : "pill-warn"}`}>
+                          {d.legal_status}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="pill pill-info">{d.ocr_status}</span>
+                        <div className="mono" style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>
+                          SHA: {d.sha256_hash.slice(0, 14)}...
+                        </div>
+                      </td>
+                      <td>
+                        <div className="row-actions">
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => openOrDownloadDoc(d, false)}>
+                            عرض
+                          </button>
+                          <button type="button" className="btn btn-outline btn-sm" onClick={() => openOrDownloadDoc(d, true)}>
+                            تحميل
+                          </button>
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => removeDoc(d)}>
+                            حذف
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {lawDocs.length === 0 && (
+                    <tr>
+                      <td colSpan={5}>لا توجد ملفات قوانين مرفوعة في هذا التصنيف بعد. استخدم النموذج أعلاه لرفع ملفات PDF أو صور القوانين.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {subTab === "articles" && (
+        <>
+          <div className="card">
+            <h2>إضافة مادة قانونية نصية</h2>
+            <form onSubmit={submitArticle}>
+              <div className="form-grid">
+                <label className="field-label">
+                  تهيئة سريعة للقانون
+                  <select value={artPreset} onChange={(e) => applyArticlePreset(e.target.value)}>
+                    {presets.map((p) => (
+                      <option key={p.code} value={p.code}>{p.title_ar}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field-label">
+                  اسم القانون / التشريع
+                  <input value={lawName} onChange={(e) => setLawName(e.target.value)} required />
+                </label>
+                <label className="field-label">
+                  رقم المادة
+                  <input value={artNum} onChange={(e) => setArtNum(e.target.value)} required />
+                </label>
+                <label className="field-label">
+                  المصدر الرسمي (الجريدة الرسمية / المرجع)
+                  <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="يُوسم UNVERIFIED إن تُرك فارغاً" />
+                </label>
+                <label className="field-label">
+                  الحالة
+                  <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                    <option value="IN_FORCE">ساري (IN_FORCE)</option>
+                    <option value="AMENDED">معدّل (AMENDED)</option>
+                    <option value="REPEALED">ملغى (REPEALED)</option>
+                    <option value="UNVERIFIED">غير موثّق (UNVERIFIED)</option>
+                  </select>
+                </label>
+              </div>
+              <label className="field-label" style={{ marginTop: 10 }}>
+                نص المادة
+                <textarea rows={3} value={artText} onChange={(e) => setArtText(e.target.value)} required />
+              </label>
+              <div style={{ marginTop: 10 }}>
+                <button className="btn btn-primary" type="submit">حفظ في المكتبة</button>
+              </div>
+            </form>
+          </div>
+          <div className="card">
+            <h2>البحث في المواد ({articles.length})</h2>
+            <div className="row-actions" style={{ marginBottom: 12 }}>
+              <input style={{ flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم القانون أو نص المادة..." />
+              <button className="btn btn-outline" onClick={() => loadAll(docSearch, filterCat, q)}>بحث</button>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>القانون</th><th>المادة</th><th>النص</th><th>الحالة</th></tr></thead>
+                <tbody>
+                  {articles.map((a) => (
+                    <tr key={a.id}>
+                      <td><strong>{a.legislation_name}</strong></td>
+                      <td>مادة {a.article_number}</td>
+                      <td>{a.article_text}</td>
+                      <td><span className={`pill ${a.legal_status === "IN_FORCE" ? "pill-ok" : "pill-warn"}`}>{a.legal_status}</span></td>
+                    </tr>
+                  ))}
+                  {articles.length === 0 && <tr><td colSpan={4}>لا توجد مواد قانونية مضافة بعد.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

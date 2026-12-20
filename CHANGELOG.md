@@ -1,5 +1,13 @@
 # سجل التغييرات – SMART LAWYER (المحامي الذكي)
 
+## [1.2.0] - 2026-12-20
+### Added
+- **Yemeni Legal Library File & Batch Upload:** Added `legal_library_documents` vault-backed storage and endpoints (`GET /api/v1/legal-library/presets`, `POST /api/v1/legal-library/documents/upload`, `GET /api/v1/legal-library/documents`, `GET /api/v1/legal-library/documents/{id}/file`, `DELETE /api/v1/legal-library/documents/{id}`).
+- **Built-in Yemeni Law Presets:** 13 ready-to-select categories (Penal Code, Criminal Procedure, Civil Code, Civil Procedure, Labor Code, Personal Status, Evidence, Commercial, Arbitration, Constitution, Administrative, Supreme Court Principles, Custom) that auto-populate law metadata without fabricating any article text.
+- **Single & Multi-File Batch Upload UI:** Upload law images (PNG/JPG/TIFF), PDFs, or entire batches of law files at once with SHA-256 vault integrity, optional local PDF/OCR text extraction, category filter chips, in-browser viewing, and direct download.
+### Fixed
+- Aligned `DocumentsPage` FormData field (`doc_category`) with the backend archiving endpoint.
+
 ## [1.1.0] – 2026-12-20
 ### الواجهة الرسومية العربية الكاملة لجميع وحدات المكتب القانوني
 - إضافة شاشات رسومية عربية كاملة داخل واجهة React 18 RTL لـ: **الموكلين، القضايا (10 حالات)، الجلسات والمهام، العقود والتوكيلات، الأرشفة الذكية وOCR وفحص SHA-256، المكتبة القانونية اليمنية، مختبر القضية CASE LAB والمحكمة الصورية ومفتاح الإيقاف المحلي MULTI-AI، البحث الموحّد والتقارير القابلة للتصدير (HTML/CSV/JSON)، والنسخ الاحتياطي المشفّر (AES-256-GCM) مع التحقق والاستعادة**.

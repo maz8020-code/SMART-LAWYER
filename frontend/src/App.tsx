@@ -153,7 +153,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.1.0)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.2.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -188,7 +188,7 @@ export function App() {
       <aside className="sidebar">
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.1.0</span>
+          <span className="brand-badge">SMART LAWYER v1.2.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (

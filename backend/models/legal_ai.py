@@ -142,3 +142,31 @@ class AIAnalysisRun(Base):
     result_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class LegalLibraryDocument(Base):
+    """Uploaded PDF / scanned image files for Yemeni laws & regulations in the Legal Library."""
+
+    __tablename__ = "legal_library_documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    jurisdiction_code: Mapped[str] = mapped_column(String(8), nullable=False, default="YE", index=True)
+    law_category: Mapped[str] = mapped_column(String(48), nullable=False, default="CUSTOM", index=True)
+    legislation_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    law_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    issue_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    official_source: Mapped[str | None] = mapped_column(Text, nullable=True)
+    legal_status: Mapped[str] = mapped_column(String(24), nullable=False, default="UNVERIFIED", index=True)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    immutable_vault_path: Mapped[str] = mapped_column(Text, nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    file_extension: Mapped[str] = mapped_column(String(16), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ocr_status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING")
+    ocr_confidence_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    requires_manual_review: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uploaded_by_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
