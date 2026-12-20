@@ -38,3 +38,11 @@
   - Yemeni Legal Library (`YE` default, multi-country extensible) enforcing `UNVERIFIED` status when official source is absent.
   - Evidence Management & Chain of Custody with SHA-256 integrity disclaimer, Witness Profiles, Source-Anchored Statements, and Automatic Case Timeline.
   - Session Minutes Parser, Side-by-Side Statement Comparison (7 approved categories), Indictment Analysis Table (non-verdict), Document Version Diff, CASE LAB (Defense vs Prosecution), Second Legal Opinion, Moot Court AI, Legal Drafts (mandatory lawyer review), and MULTI-AI Gateway with Offline Kill-Switch & Explicit Consent Gate.
+
+## [0.6.0-phase-f] - 2026-12-20
+### Added
+- **Phase F (Unified Search, Exportable Reports & Encrypted Local Backup/Recovery):**
+  - Alembic migration `0005_phase_f_backups` (`backup_records`).
+  - Unified Arabic/English search (`/api/v1/search/unified`) across all 9 modules with RBAC/ACL enforcement and direct-open routes.
+  - Filterable, exportable & printable non-financial reports (`/api/v1/reports/cases` in JSON, UTF-8 BOM CSV, and RTL HTML).
+  - Local `AES-256-GCM` encrypted backup service (`PBKDF2-HMAC-SHA256` 200k iterations, safe online SQLite snapshot + vault files + SHA-256 verification + actual restore verification).
