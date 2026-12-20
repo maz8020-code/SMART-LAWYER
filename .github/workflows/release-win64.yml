@@ -83,17 +83,20 @@ jobs:
       - name: Create Portable Windows 64-bit ZIP & SHA256SUMS.txt
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $ver = "${{ inputs.release_version }}"
           if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.0.0" }
           New-Item -ItemType Directory -Force -Path dist_release | Out-Null
-          Copy-Item "dist_installer\*.exe" dist_release\
-          Copy-Item -Recurse documentation dist_bundle\documentation
-          Copy-Item -Recurse scripts dist_bundle\scripts
+          Copy-Item "dist_installer\*.exe" dist_release\ -Force
+          Copy-Item -Recurse -Force documentation dist_bundle\documentation
+          Copy-Item -Recurse -Force scripts dist_bundle\scripts
           Compress-Archive -Path "dist_bundle\*" -DestinationPath "dist_release\SMART-LAWYER-$ver-win64-portable.zip" -Force
-          Get-ChildItem dist_release\* | ForEach-Object {
-            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            "$h  $($_.Name)"
-          } | Out-File -Encoding utf8 dist_release\SHA256SUMS.txt
+          $releaseFiles = Get-ChildItem -Path dist_release -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" }
+          $hashes = foreach ($f in $releaseFiles) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($f.Name)"
+          }
+          $hashes | Set-Content -Encoding utf8 dist_release\SHA256SUMS.txt
           Get-Content dist_release\SHA256SUMS.txt
 
       - name: Upload Windows 64-bit Release Artifacts
