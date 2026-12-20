@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "./services/api";
 import { CasesPage, ClientsPage, ContractsPage, SessionsTasksPage } from "./pages/OfficeModules";
 import { AnalysisAiPage, BackupsPage, DocumentsPage, LegalLibraryPage, SearchReportsPage } from "./pages/LegalAiModules";
-import type { AuditEntry, DashboardSummary, RoleItem, UserProfile } from "./types/api";
+import type { AuditEntry, CaseAclGrant, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
 
 type Tab =
   | "dashboard"
@@ -48,6 +48,67 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [netInfo, setNetInfo] = useState<{ lan_enabled: boolean; lan_urls: string[]; local_url: string; port: number; note_ar: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [privacyShield, setPrivacyShield] = useState(false);
+  const [aclGrants, setAclGrants] = useState<CaseAclGrant[]>([]);
+  const [casesCatalog, setCasesCatalog] = useState<CaseCatalogItem[]>([]);
+  const [aclUserId, setAclUserId] = useState("");
+  const [aclCaseId, setAclCaseId] = useState("");
+  const [aclCanView, setAclCanView] = useState(true);
+  const [aclCanEdit, setAclCanEdit] = useState(false);
+  const [aclCanAddDocs, setAclCanAddDocs] = useState(false);
+  const [aclCanEditDocs, setAclCanEditDocs] = useState(false);
+  const [aclCanDelDocs, setAclCanDelDocs] = useState(false);
+
+  const isReadOnly = user?.role_code === "read_only";
+
+  useEffect(() => {
+    if (!isReadOnly) {
+      document.body.classList.remove("read-only-protected");
+      setPrivacyShield(false);
+      return;
+    }
+    document.body.classList.add("read-only-protected");
+
+    const blockKey = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (
+        e.key === "PrintScreen" ||
+        ((e.ctrlKey || e.metaKey) && (k === "p" || k === "s" || k === "c" || k === "u"))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "PrintScreen") {
+          setPrivacyShield(true);
+          setTimeout(() => setPrivacyShield(false), 3000);
+        }
+      }
+    };
+    const blockEvent = (e: Event) => {
+      e.preventDefault();
+    };
+    const onBlur = () => setPrivacyShield(true);
+    const onFocus = () => setPrivacyShield(false);
+    const onVis = () => setPrivacyShield(document.hidden);
+
+    window.addEventListener("keydown", blockKey, true);
+    window.addEventListener("keyup", blockKey, true);
+    window.addEventListener("contextmenu", blockEvent, true);
+    window.addEventListener("copy", blockEvent, true);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVis);
+
+    return () => {
+      document.body.classList.remove("read-only-protected");
+      window.removeEventListener("keydown", blockKey, true);
+      window.removeEventListener("keyup", blockKey, true);
+      window.removeEventListener("contextmenu", blockEvent, true);
+      window.removeEventListener("copy", blockEvent, true);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [isReadOnly]);
 
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -61,12 +122,24 @@ export function App() {
   }, []);
 
   const refreshData = async (activeToken: string, activeUser: UserProfile) => {
-    const dash = await api.dashboard(activeToken);
+    const [dash, ni] = await Promise.all([
+      api.dashboard(activeToken),
+      api.networkInfo().catch(() => null),
+    ]);
     setSummary(dash);
+    if (ni) setNetInfo(ni);
     if (activeUser.permissions.includes("users:read")) {
       const [uList, rList] = await Promise.all([api.listUsers(activeToken), api.listRoles(activeToken)]);
       setUsers(uList);
       setRoles(rList);
+      if (activeUser.permissions.includes("users:manage")) {
+        const [grants, cat] = await Promise.all([
+          api.listCaseAclGrants(activeToken).catch(() => []),
+          api.listCasesCatalog(activeToken).catch(() => []),
+        ]);
+        setAclGrants(grants);
+        setCasesCatalog(cat);
+      }
     }
     if (activeUser.permissions.includes("audit:read")) {
       const [logs, verify] = await Promise.all([
@@ -137,6 +210,44 @@ export function App() {
     }
   };
 
+  const handleGrantCaseAcl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !user || !aclUserId || !aclCaseId) {
+      setError("يرجى اختيار المستخدم والقضية أولاً.");
+      return;
+    }
+    setError(null);
+    setUserNotice(null);
+    const targetUser = users.find((x) => x.id === aclUserId);
+    const targetReadOnly = targetUser?.role_code === "read_only";
+    try {
+      await api.grantCaseAcl(token, aclUserId, aclCaseId, {
+        can_view: aclCanView,
+        can_edit: targetReadOnly ? false : aclCanEdit,
+        can_add_documents: targetReadOnly ? false : aclCanAddDocs,
+        can_edit_documents: targetReadOnly ? false : aclCanEditDocs,
+        can_delete_documents: targetReadOnly ? false : aclCanDelDocs,
+      });
+      setUserNotice("تم حفظ صلاحية الوصول للقضية والملفات بنجاح.");
+      await refreshData(token, user);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleRevokeCaseAcl = async (uId: string, cId: string) => {
+    if (!token || !user) return;
+    setError(null);
+    setUserNotice(null);
+    try {
+      await api.revokeCaseAcl(token, uId, cId);
+      setUserNotice("تم سحب صلاحية الوصول للقضية بنجاح.");
+      await refreshData(token, user);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   const handleLogout = async () => {
     if (token) {
       await api.logout(token).catch(() => undefined);
@@ -172,7 +283,12 @@ export function App() {
         <div className="auth-card">
           <h1>SMART LAWYER – التهيئة الأولية</h1>
           <p className="auth-sub">أنشئ حساب مدير النظام المحلي لبدء استخدام البرنامج دون إنترنت.</p>
-          {error && <div className="alert alert-err">{error}</div>}
+          {isReadOnly && (
+          <div className="ro-banner">
+            🔒 وضع القراءة فقط: يمكنك الاطلاع على القضايا والملفات المصرّح لك بها فقط؛ الإضافة والتعديل والحذف والتحميل والطباعة والنسخ محظورة على هذا الحساب.
+          </div>
+        )}
+        {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleInitialSetup} className="form-stack" autoComplete="off">
             <input placeholder="اسم المستخدم (مثال: admin)" value={username} onChange={(e) => setUsername(e.target.value)} required />
             <input placeholder="الاسم الكامل" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
@@ -190,7 +306,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.3.1)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.4.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -213,7 +329,7 @@ export function App() {
     { id: "contracts", label: "العقود والتوكيلات", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
     { id: "documents", label: "الأرشفة الذكية وOCR", show: hasPerm("documents:read") || user.role_code !== "system_admin" },
     { id: "library", label: "المكتبة القانونية اليمنية", show: true },
-    { id: "analysis", label: "CASE LAB وMULTI-AI", show: user.role_code !== "system_admin" },
+    { id: "analysis", label: "CASE LAB وMULTI-AI", show: user.role_code !== "system_admin" && user.role_code !== "read_only" },
     { id: "search", label: "البحث الموحّد والتقارير", show: true },
     { id: "backups", label: "النسخ الاحتياطي المشفّر", show: hasPerm("backup:manage") },
     { id: "users", label: "إدارة المستخدمين والصلاحيات", show: hasPerm("users:read") },
@@ -222,6 +338,19 @@ export function App() {
 
   return (
     <div>
+      {isReadOnly && (
+        <div className="ro-watermark" aria-hidden="true">
+          {Array.from({ length: 9 }).map((_, idx) => (
+            <span key={idx}>{user.full_name} ({user.username}) — قراءة فقط</span>
+          ))}
+        </div>
+      )}
+      {isReadOnly && privacyShield && (
+        <div className="ro-privacy-shield" onClick={() => setPrivacyShield(false)}>
+          <h2>تم إخفاء المحتوى مؤقتاً للحماية</h2>
+          <p>حساب القراءة فقط محمي ضد النسخ والطباعة والتقاط الشاشة. انقر هنا للعودة إلى نافذة البرنامج.</p>
+        </div>
+      )}
       <header className="mobile-topbar">
         <button type="button" className="mobile-menu-btn" onClick={() => setMobileMenuOpen((v) => !v)}>
           {mobileMenuOpen ? "✕ إغلاق" : "☰ القائمة"}
@@ -234,7 +363,7 @@ export function App() {
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.3.1</span>
+          <span className="brand-badge">SMART LAWYER v1.4.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -323,14 +452,14 @@ export function App() {
           </div>
         )}
 
-        {tab === "clients" && <ClientsPage token={token} />}
-        {tab === "cases" && <CasesPage token={token} user={user} />}
-        {tab === "sessions" && <SessionsTasksPage token={token} />}
-        {tab === "contracts" && <ContractsPage token={token} />}
-        {tab === "documents" && <DocumentsPage token={token} />}
-        {tab === "library" && <LegalLibraryPage token={token} />}
+        {tab === "clients" && <ClientsPage token={token} readOnly={isReadOnly} />}
+        {tab === "cases" && <CasesPage token={token} user={user} readOnly={isReadOnly} />}
+        {tab === "sessions" && <SessionsTasksPage token={token} readOnly={isReadOnly} />}
+        {tab === "contracts" && <ContractsPage token={token} readOnly={isReadOnly} />}
+        {tab === "documents" && <DocumentsPage token={token} readOnly={isReadOnly} />}
+        {tab === "library" && <LegalLibraryPage token={token} readOnly={isReadOnly} />}
         {tab === "analysis" && <AnalysisAiPage token={token} />}
-        {tab === "search" && <SearchReportsPage token={token} />}
+        {tab === "search" && <SearchReportsPage token={token} readOnly={isReadOnly} />}
         {tab === "backups" && <BackupsPage token={token} />}
 
         {tab === "users" && (
@@ -457,6 +586,107 @@ export function App() {
                 </table>
               </div>
             </div>
+
+            {hasPerm("users:manage") && (
+              <div className="card" style={{ borderInlineStart: "4px solid #1a365d" }}>
+                <h2>تحديد صلاحيات دخول القضايا والملفات (Case-Level ACL)</h2>
+                <p style={{ margin: "0 0 12px", fontSize: 13, color: "#475569" }}>
+                  حدّد بالضبط أي مستخدم يُسمح له بدخول قضية معيّنة والاطلاع على ملفاتها (مثلاً: السماح لمستخدم محدد بدخول «قضية أحمد» فقط).
+                </p>
+                <form onSubmit={handleGrantCaseAcl}>
+                  <div className="form-grid">
+                    <label className="field-label">
+                      المستخدم
+                      <select value={aclUserId} onChange={(e) => setAclUserId(e.target.value)} required>
+                        <option value="">— اختر المستخدم —</option>
+                        {users.filter((u) => u.role_code !== "system_admin" && u.role_code !== "office_manager").map((u) => (
+                          <option key={u.id} value={u.id}>{u.full_name} ({u.username}) — {u.role_name_ar}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field-label">
+                      القضية
+                      <select value={aclCaseId} onChange={(e) => setAclCaseId(e.target.value)} required>
+                        <option value="">— اختر القضية —</option>
+                        {casesCatalog.map((c) => (
+                          <option key={c.id} value={c.id}>{c.case_number} — {c.title}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {(() => {
+                    const selUser = users.find((u) => u.id === aclUserId);
+                    const selIsRo = selUser?.role_code === "read_only";
+                    return (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 12, alignItems: "center" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                          <input type="checkbox" style={{ width: "auto" }} checked={aclCanView} onChange={(e) => setAclCanView(e.target.checked)} />
+                          عرض القضية وملفاتها
+                        </label>
+                        {!selIsRo && (
+                          <>
+                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                              <input type="checkbox" style={{ width: "auto" }} checked={aclCanEdit} onChange={(e) => setAclCanEdit(e.target.checked)} />
+                              تعديل القضية
+                            </label>
+                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                              <input type="checkbox" style={{ width: "auto" }} checked={aclCanAddDocs} onChange={(e) => setAclCanAddDocs(e.target.checked)} />
+                              رفع مستندات
+                            </label>
+                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                              <input type="checkbox" style={{ width: "auto" }} checked={aclCanEditDocs} onChange={(e) => setAclCanEditDocs(e.target.checked)} />
+                              تعديل مستندات
+                            </label>
+                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                              <input type="checkbox" style={{ width: "auto" }} checked={aclCanDelDocs} onChange={(e) => setAclCanDelDocs(e.target.checked)} />
+                              حذف مستندات
+                            </label>
+                          </>
+                        )}
+                        {selIsRo && <span className="pill pill-warn">حساب قراءة فقط: يُمنح صلاحية العرض فقط</span>}
+                        <button className="btn btn-primary" type="submit">حفظ صلاحية القضية</button>
+                      </div>
+                    );
+                  })()}
+                </form>
+
+                <div className="table-wrap" style={{ marginTop: 14 }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>المستخدم</th>
+                        <th>القضية</th>
+                        <th>الصلاحيات الممنوحة</th>
+                        <th>إجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {aclGrants.map((g) => (
+                        <tr key={g.id}>
+                          <td><strong>{g.full_name}</strong> <span className="mono" style={{ color: "#64748b" }}>({g.username})</span></td>
+                          <td>{g.case_number} — {g.case_title}</td>
+                          <td>
+                            {g.can_view && <span className="pill pill-ok" style={{ marginInlineEnd: 4 }}>عرض</span>}
+                            {g.can_edit && <span className="pill pill-info" style={{ marginInlineEnd: 4 }}>تعديل</span>}
+                            {g.can_add_documents && <span className="pill pill-info" style={{ marginInlineEnd: 4 }}>رفع ملفات</span>}
+                            {g.can_delete_documents && <span className="pill pill-warn">حذف ملفات</span>}
+                          </td>
+                          <td>
+                            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleRevokeCaseAcl(g.user_id, g.case_id)}>
+                              سحب الصلاحية
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {aclGrants.length === 0 && (
+                        <tr><td colSpan={4}>لا توجد صلاحيات قضايا مخصصة مضافة بعد.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

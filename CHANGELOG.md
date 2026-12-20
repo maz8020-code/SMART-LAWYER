@@ -1,5 +1,10 @@
 # سجل التغييرات – SMART LAWYER (المحامي الذكي)
 
+## [1.4.0] - 2026-12-20
+### Added
+- **Case-Level & Document-Level ACL UI + API:** Added `GET /api/v1/case-access`, `GET /api/v1/case-access/cases-catalog`, `DELETE /api/v1/users/{user_id}/case-access/{case_id}`, strict Case-Level ACL filtering on `GET /api/v1/documents` and `GET /api/v1/documents/{id}/file`, plus a full in-UI **صلاحيات دخول القضايا والملفات (Case-Level ACL)** management panel inside Users & Permissions.
+- **Strict Read-Only Protection:** Automatically hides all create/upload/edit/delete/download/export forms & buttons for `read_only` users, blocks file downloads (`download=true`) on the backend (`403`), blocks printing (`@media print`) and copy/context-menu/shortcuts, adds a dynamic user watermark, and activates a focus-loss / `PrintScreen` privacy shield.
+
 ## [1.3.0] - 2026-12-20
 ### Added
 - **Single-Host Office LAN & Mobile Access:** Main Windows PC now binds to `0.0.0.0:8765` by default with RFC1918 private-LAN CORS, SQLite `WAL + busy_timeout=10000`, `GET /api/v1/network/info`, a live copyable Office LAN URL card on the Dashboard, and `scripts/enable_office_lan_firewall.ps1` (private network profile only).

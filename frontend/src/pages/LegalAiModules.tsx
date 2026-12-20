@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { BackupItem, CaseItem, DocumentItem, LawPresetItem, LegalArticleItem, LegalLibraryDocItem } from "../types/api";
 
-export function DocumentsPage({ token }: { token: string }) {
+export function DocumentsPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [caseId, setCaseId] = useState("");
@@ -41,6 +41,7 @@ export function DocumentsPage({ token }: { token: string }) {
       <div className="page-header"><h1>الأرشفة الذكية وOCR (خزينة أصول SHA-256)</h1></div>
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
+      {!readOnly && (
       <div className="card">
         <h2>رفع مستند أصلي (PDF / صورة)</h2>
         <form onSubmit={upload} className="form-grid">
@@ -62,6 +63,7 @@ export function DocumentsPage({ token }: { token: string }) {
           <button className="btn btn-primary" type="submit">حفظ في الخزينة</button>
         </form>
       </div>
+      )}
       <div className="card">
         <h2>المستندات المؤرشفة ({docs.length})</h2>
         <div className="table-wrap">
@@ -78,8 +80,13 @@ export function DocumentsPage({ token }: { token: string }) {
                   </td>
                   <td>
                     <div className="row-actions">
-                      <button className="btn btn-outline btn-sm" onClick={() => api.runOcr(token, d.id).then(() => { setMsg("اكتمل OCR المحلي؛ يرجى مراجعة النص يدوياً."); load(); }).catch((e) => setErr(e.message))}>تشغيل OCR</button>
-                      <button className="btn btn-primary btn-sm" onClick={() => api.verifyDocument(token, d.id).then((r) => setMsg(r.intact ? "✓ الأصل سليم ولم يتعرض لأي تعديل (SHA-256 متطابق)." : "⚠ تحذير: فشل التحقق من سلامة الملف!")).catch((e) => setErr(e.message))}>فحص SHA-256</button>
+                      <button className="btn btn-primary btn-sm" onClick={async () => { try { const blob = await api.fetchDocumentBlob(token, d.id, false); const url = URL.createObjectURL(blob); window.open(url, "_blank", "noopener,noreferrer"); setTimeout(() => URL.revokeObjectURL(url), 60000); } catch (e) { setErr((e as Error).message); } }}>عرض</button>
+                      {!readOnly && (
+                        <>
+                          <button className="btn btn-outline btn-sm" onClick={() => api.runOcr(token, d.id).then(() => { setMsg("اكتمل OCR المحلي؛ يرجى مراجعة النص يدوياً."); load(); }).catch((e) => setErr(e.message))}>تشغيل OCR</button>
+                          <button className="btn btn-outline btn-sm" onClick={() => api.verifyDocument(token, d.id).then((r) => setMsg(r.intact ? "✓ الأصل سليم ولم يتعرض لأي تعديل (SHA-256 متطابق)." : "⚠ تحذير: فشل التحقق من سلامة الملف!")).catch((e) => setErr(e.message))}>فحص SHA-256</button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -93,7 +100,7 @@ export function DocumentsPage({ token }: { token: string }) {
   );
 }
 
-export function LegalLibraryPage({ token }: { token: string }) {
+export function LegalLibraryPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [subTab, setSubTab] = useState<"files" | "articles">("files");
   const [presets, setPresets] = useState<LawPresetItem[]>([]);
   const [lawDocs, setLawDocs] = useState<LegalLibraryDocItem[]>([]);
@@ -295,6 +302,7 @@ export function LegalLibraryPage({ token }: { token: string }) {
 
       {subTab === "files" && (
         <>
+          {!readOnly && (
           <div className="card">
             <h2>رفع صورة قانون أو ملف PDF أو مجموعة ملفات</h2>
             <form onSubmit={handleUploadFiles}>
@@ -402,6 +410,7 @@ export function LegalLibraryPage({ token }: { token: string }) {
               </div>
             </form>
           </div>
+          )}
 
           <div className="card">
             <h2>مكتبة ملفات القوانين المحفوظة ({lawDocs.length})</h2>
@@ -490,12 +499,16 @@ export function LegalLibraryPage({ token }: { token: string }) {
                           <button type="button" className="btn btn-primary btn-sm" onClick={() => openOrDownloadDoc(d, false)}>
                             عرض
                           </button>
-                          <button type="button" className="btn btn-outline btn-sm" onClick={() => openOrDownloadDoc(d, true)}>
-                            تحميل
-                          </button>
-                          <button type="button" className="btn btn-danger btn-sm" onClick={() => removeDoc(d)}>
-                            حذف
-                          </button>
+                          {!readOnly && (
+                            <>
+                              <button type="button" className="btn btn-outline btn-sm" onClick={() => openOrDownloadDoc(d, true)}>
+                                تحميل
+                              </button>
+                              <button type="button" className="btn btn-danger btn-sm" onClick={() => removeDoc(d)}>
+                                حذف
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -514,6 +527,7 @@ export function LegalLibraryPage({ token }: { token: string }) {
 
       {subTab === "articles" && (
         <>
+          {!readOnly && (
           <div className="card">
             <h2>إضافة مادة قانونية نصية</h2>
             <form onSubmit={submitArticle}>
@@ -557,6 +571,7 @@ export function LegalLibraryPage({ token }: { token: string }) {
               </div>
             </form>
           </div>
+          )}
           <div className="card">
             <h2>البحث في المواد ({articles.length})</h2>
             <div className="row-actions" style={{ marginBottom: 12 }}>
@@ -651,7 +666,7 @@ export function AnalysisAiPage({ token }: { token: string }) {
   );
 }
 
-export function SearchReportsPage({ token }: { token: string }) {
+export function SearchReportsPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ total_hits: number; results: Record<string, Array<Record<string, unknown>>> } | null>(null);
   const [err, setErr] = useState<string | null>(null);

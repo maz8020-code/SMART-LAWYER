@@ -410,7 +410,12 @@ def download_or_view_legal_library_document(
     current: tuple[User, UserSession] = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _user, _ = current
+    user, _ = current
+    if download and user.role.code == "read_only":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="التحميل والطباعة محظوران لحساب القراءة فقط.",
+        )
     doc = db.execute(select(LegalLibraryDocument).where(LegalLibraryDocument.id == doc_id)).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ملف القانون غير موجود.")

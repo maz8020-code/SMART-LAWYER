@@ -3,6 +3,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from backend.core.database import get_db
+from backend.models.office import Case
 from backend.models.core import (
     Branch,
     Role,
@@ -311,9 +312,19 @@ def set_user_case_access(
     actor: User = Depends(require_permission("users:manage")),
     db: Session = Depends(get_db),
 ):
-    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    user = db.execute(
+        select(User).options(joinedload(User.role)).where(User.id == user_id)
+    ).unique().scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستخدم غير موجود.")
+    if user.role and user.role.code == "read_only":
+        payload = CaseAccessRequest(
+            can_view=payload.can_view,
+            can_edit=False,
+            can_add_documents=False,
+            can_edit_documents=False,
+            can_delete_documents=False,
+        )
 
     acl = db.execute(
         select(UserCaseAccess).where(
@@ -370,3 +381,74 @@ def check_my_case_access(
             detail="غير مصرح لك بالوصول إلى بيانات هذه القضية.",
         )
     return {"case_id": case_id, "action": action, "allowed": True}
+
+
+@router.get("/case-access/cases-catalog")
+def list_cases_for_acl_assignment(
+    _actor: User = Depends(require_permission("users:manage")),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(select(Case.id, Case.case_number, Case.title).order_by(Case.created_at.desc())).all()
+    return [{"id": r.id, "case_number": r.case_number, "title": r.title} for r in rows]
+
+
+@router.get("/case-access")
+def list_all_case_access(
+    _actor: User = Depends(require_permission("users:manage")),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(select(UserCaseAccess).order_by(UserCaseAccess.id.desc())).scalars().all()
+    users_map = {
+        u.id: u
+        for u in db.execute(select(User).options(joinedload(User.role))).unique().scalars().all()
+    }
+    cases_map = {c.id: c for c in db.execute(select(Case)).scalars().all()}
+    result = []
+    for a in rows:
+        u = users_map.get(a.user_id)
+        c = cases_map.get(a.case_id)
+        result.append({
+            "id": a.id,
+            "user_id": a.user_id,
+            "username": u.username if u else a.user_id,
+            "full_name": u.full_name if u else "",
+            "role_code": u.role.code if (u and u.role) else "",
+            "role_name_ar": u.role.name_ar if (u and u.role) else "",
+            "case_id": a.case_id,
+            "case_number": c.case_number if c else a.case_id,
+            "case_title": c.title if c else "",
+            "can_view": a.can_view,
+            "can_edit": a.can_edit,
+            "can_add_documents": a.can_add_documents,
+            "can_edit_documents": a.can_edit_documents,
+            "can_delete_documents": a.can_delete_documents,
+        })
+    return result
+
+
+@router.delete("/users/{user_id}/case-access/{case_id}")
+def revoke_user_case_access(
+    user_id: str,
+    case_id: str,
+    actor: User = Depends(require_permission("users:manage")),
+    db: Session = Depends(get_db),
+):
+    acl = db.execute(
+        select(UserCaseAccess).where(
+            UserCaseAccess.user_id == user_id,
+            UserCaseAccess.case_id == case_id,
+        )
+    ).scalar_one_or_none()
+    if not acl:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="لا توجد صلاحية مسجلة لهذا المستخدم على هذه القضية.")
+    db.delete(acl)
+    record_audit_event(
+        db,
+        actor_user_id=actor.id,
+        actor_username=actor.username,
+        action_type="CASE_ACL_REVOKED",
+        target_entity="user_case_access",
+        target_id=f"{user_id}:{case_id}",
+    )
+    db.commit()
+    return {"revoked": True, "user_id": user_id, "case_id": case_id}

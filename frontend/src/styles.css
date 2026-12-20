@@ -315,3 +315,69 @@ tbody tr:hover { background: #f8fafc; }
     padding: 14px;
   }
 }
+
+body.read-only-protected {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ro-banner {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  padding: 9px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ro-watermark {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9990;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  justify-items: center;
+  opacity: 0.085;
+}
+.ro-watermark span {
+  transform: rotate(-28deg);
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+.ro-privacy-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.96);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 10px;
+}
+@media print {
+  body.read-only-protected * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  body.read-only-protected::after {
+    content: "الطباعة محظورة لحساب القراءة فقط — SMART LAWYER";
+    display: block !important;
+    visibility: visible !important;
+    font-size: 24px;
+    font-weight: 700;
+    color: #b91c1c;
+    text-align: center;
+    padding: 80px 24px;
+  }
+}

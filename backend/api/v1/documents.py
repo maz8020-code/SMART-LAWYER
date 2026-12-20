@@ -2,6 +2,7 @@ from datetime import date
 import json
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from backend.core.database import get_db
@@ -10,11 +11,11 @@ from backend.document_processing.vault import (
     store_derivative_file,
     store_immutable_original,
 )
-from backend.models.core import User, UserSession
+from backend.models.core import User, UserCaseAccess, UserSession
 from backend.models.documents import Document, DocumentDerivative
 from backend.models.office import Case
 from backend.ocr_engine.pipeline import OCR_WARNING_AR, run_local_ocr_or_extract
-from backend.security.rbac import check_case_access, get_current_user
+from backend.security.rbac import check_case_access, get_current_user, get_user_permission_codes
 from backend.services.audit_service import record_audit_event
 
 router = APIRouter(prefix="/documents", tags=["Smart Archiving & OCR"])
@@ -183,6 +184,37 @@ def verify_document_integrity(
     }
 
 
+@router.get("/{document_id}/file")
+def view_or_download_document(
+    document_id: str,
+    download: bool = Query(default=False),
+    current: tuple[User, UserSession] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user, _ = current
+    if download and user.role.code == "read_only":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="التحميل والطباعة محظوران لحساب القراءة فقط.",
+        )
+    doc = db.execute(select(Document).where(Document.id == document_id)).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستند غير موجود.")
+    if doc.case_id:
+        case = db.execute(select(Case).where(Case.id == doc.case_id)).scalar_one_or_none()
+        if case and case.lead_lawyer_id != user.id and not check_case_access(db, user, doc.case_id, "view"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="ليس لديك صلاحية الاطلاع على ملفات هذه القضية.")
+    p = Path(doc.immutable_vault_path)
+    if not p.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="الملف الأصلي غير موجود في الخزينة.")
+    return FileResponse(
+        path=str(p),
+        media_type=doc.mime_type,
+        filename=doc.original_filename,
+        content_disposition_type="attachment" if download else "inline",
+    )
+
+
 @router.get("")
 def search_documents(
     q: str | None = Query(default=None),
@@ -192,8 +224,26 @@ def search_documents(
     current: tuple[User, UserSession] = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _user, _ = current
+    user, _ = current
+    perms = get_user_permission_codes(user)
     stmt = select(Document).order_by(Document.uploaded_at.desc())
+    if "cases:access_all" not in perms:
+        acl_ids = set(
+            db.execute(
+                select(UserCaseAccess.case_id).where(
+                    UserCaseAccess.user_id == user.id,
+                    UserCaseAccess.can_view.is_(True),
+                )
+            ).scalars().all()
+        )
+        lead_ids = set(
+            db.execute(select(Case.id).where(Case.lead_lawyer_id == user.id)).scalars().all()
+        )
+        allowed_case_ids = acl_ids | lead_ids
+        if allowed_case_ids:
+            stmt = stmt.where(or_(Document.case_id.is_(None), Document.case_id.in_(allowed_case_ids)))
+        else:
+            stmt = stmt.where(Document.case_id.is_(None))
     if case_id:
         stmt = stmt.where(Document.case_id == case_id)
     if client_id:

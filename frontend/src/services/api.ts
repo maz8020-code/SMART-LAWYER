@@ -1,6 +1,8 @@
 import type {
   AuditEntry,
   BackupItem,
+  CaseAclGrant,
+  CaseCatalogItem,
   CaseItem,
   ClientItem,
   ContractItem,
@@ -67,12 +69,24 @@ export const api = {
     request<{ status: string }>(`/users/${userId}/reset-password`, { method: "POST", body: JSON.stringify({ new_password }) }, token),
   deleteUser: (token: string, userId: string) =>
     request<{ deleted: boolean; id: string; username: string }>(`/users/${userId}`, { method: "DELETE" }, token),
+  listCaseAclGrants: (token: string) =>
+    request<CaseAclGrant[]>("/case-access", {}, token),
+  listCasesCatalog: (token: string) =>
+    request<CaseCatalogItem[]>("/case-access/cases-catalog", {}, token),
   grantCaseAcl: (
     token: string,
     userId: string,
     caseId: string,
-    payload: { can_view: boolean; can_edit: boolean; can_upload_documents: boolean; can_run_ai: boolean }
+    payload: {
+      can_view: boolean;
+      can_edit: boolean;
+      can_add_documents: boolean;
+      can_edit_documents: boolean;
+      can_delete_documents: boolean;
+    }
   ) => request(`/users/${userId}/case-access/${caseId}`, { method: "PUT", body: JSON.stringify(payload) }, token),
+  revokeCaseAcl: (token: string, userId: string, caseId: string) =>
+    request<{ revoked: boolean }>(`/users/${userId}/case-access/${caseId}`, { method: "DELETE" }, token),
 
   // Clients & Cases
   listClients: (token: string, q = "") =>
@@ -106,6 +120,16 @@ export const api = {
   runOcr: (token: string, docId: string) => request<DocumentItem>(`/documents/${docId}/ocr`, { method: "POST" }, token),
   verifyDocument: (token: string, docId: string) =>
     request<{ document_id: string; intact: boolean; sha256_hash?: string }>(`/documents/${docId}/verify-integrity`, {}, token),
+  fetchDocumentBlob: async (token: string, docId: string, download = false): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/documents/${docId}/file?download=${download}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({ detail: "تعذر فتح المستند." }));
+      throw new Error(typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`);
+    }
+    return res.blob();
+  },
 
   // Yemeni Legal Library (Articles + Uploaded Law PDFs/Images + Presets)
   listLawPresets: (token: string) =>

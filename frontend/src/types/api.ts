@@ -199,3 +199,26 @@ export interface LegalLibraryDocItem {
   notes: string | null;
   uploaded_at: string;
 }
+
+export interface CaseCatalogItem {
+  id: string;
+  case_number: string;
+  title: string;
+}
+
+export interface CaseAclGrant {
+  id: string;
+  user_id: string;
+  username: string;
+  full_name: string;
+  role_code: string;
+  role_name_ar: string;
+  case_id: string;
+  case_number: string;
+  case_title: string;
+  can_view: boolean;
+  can_edit: boolean;
+  can_add_documents: boolean;
+  can_edit_documents: boolean;
+  can_delete_documents: boolean;
+}

@@ -15,7 +15,7 @@ const CASE_STATUSES: Array<[string, string]> = [
   ["ARCHIVED", "مؤرشفة"],
 ];
 
-export function ClientsPage({ token }: { token: string }) {
+export function ClientsPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [items, setItems] = useState<ClientItem[]>([]);
   const [q, setQ] = useState("");
   const [fullName, setFullName] = useState("");
@@ -58,6 +58,7 @@ export function ClientsPage({ token }: { token: string }) {
       <div className="page-header"><h1>إدارة الموكلين</h1></div>
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
+      {!readOnly && (
       <div className="card">
         <h2>إضافة موكل جديد (مع منع التكرار تلقائياً)</h2>
         <form onSubmit={submit} className="form-grid" autoComplete="off">
@@ -74,6 +75,7 @@ export function ClientsPage({ token }: { token: string }) {
           <button className="btn btn-primary" type="submit">حفظ الموكل</button>
         </form>
       </div>
+      )}
       <div className="card">
         <h2>سجل الموكلين ({items.length})</h2>
         <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
@@ -102,7 +104,7 @@ export function ClientsPage({ token }: { token: string }) {
   );
 }
 
-export function CasesPage({ token, user }: { token: string; user: UserProfile }) {
+export function CasesPage({ token, user, readOnly = false }: { token: string; user: UserProfile; readOnly?: boolean }) {
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [clients, setClients] = useState<ClientItem[]>([]);
   const [caseNumber, setCaseNumber] = useState("");
@@ -154,6 +156,7 @@ export function CasesPage({ token, user }: { token: string; user: UserProfile })
       <div className="page-header"><h1>إدارة القضايا (مع عزل الصلاحيات ACL)</h1></div>
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
+      {!readOnly && (
       <div className="card">
         <h2>فتح قضية جديدة</h2>
         <form onSubmit={submit} className="form-grid" autoComplete="off">
@@ -204,7 +207,7 @@ export function CasesPage({ token, user }: { token: string; user: UserProfile })
   );
 }
 
-export function SessionsTasksPage({ token }: { token: string }) {
+export function SessionsTasksPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -249,6 +252,7 @@ export function SessionsTasksPage({ token }: { token: string }) {
       <div className="page-header"><h1>الجلسات والمهام والتقويم المحلي</h1></div>
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
+      {!readOnly && (
       <div className="card">
         <h2>إضافة جلسة محكمة</h2>
         <form onSubmit={addSession} className="form-grid" autoComplete="off">
@@ -264,6 +268,7 @@ export function SessionsTasksPage({ token }: { token: string }) {
           <button className="btn btn-primary" type="submit">حفظ الجلسة</button>
         </form>
       </div>
+      {!readOnly && (
       <div className="card">
         <h2>إضافة مهمة قانونية</h2>
         <form onSubmit={addTask} className="form-grid" autoComplete="off">
@@ -302,7 +307,7 @@ export function SessionsTasksPage({ token }: { token: string }) {
   );
 }
 
-export function ContractsPage({ token }: { token: string }) {
+export function ContractsPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [clients, setClients] = useState<ClientItem[]>([]);
   const [clientId, setClientId] = useState("");
@@ -334,6 +339,7 @@ export function ContractsPage({ token }: { token: string }) {
       <div className="page-header"><h1>العقود والتوكيلات (غير مالية)</h1></div>
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
+      {!readOnly && (
       <div className="card">
         <h2>إضافة عقد أو توكيل</h2>
         <form onSubmit={submit} className="form-grid" autoComplete="off">
