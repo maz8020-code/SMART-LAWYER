@@ -9,6 +9,7 @@ from backend.core.database import get_db
 from backend.document_processing.vault import (
     compute_file_sha256,
     store_derivative_file,
+    resolve_vault_file,
     store_immutable_original,
 )
 from backend.models.core import User, UserCaseAccess, UserSession
@@ -122,7 +123,7 @@ def run_document_ocr(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستند غير موجود.")
 
-    result = run_local_ocr_or_extract(doc.immutable_vault_path, doc.file_extension)
+    result = run_local_ocr_or_extract(str(resolve_vault_file(doc.immutable_vault_path)), doc.file_extension)
     doc.ocr_status = result["status"]
     doc.ocr_text = result["text"]
     doc.ocr_confidence_score = result["confidence_score"]
@@ -169,7 +170,7 @@ def verify_document_integrity(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستند غير موجود.")
 
-    p = Path(doc.immutable_vault_path)
+    p = resolve_vault_file(doc.immutable_vault_path)
     if not p.exists():
         return {"document_id": doc.id, "intact": False, "reason": "file_missing"}
 
@@ -204,7 +205,7 @@ def view_or_download_document(
         case = db.execute(select(Case).where(Case.id == doc.case_id)).scalar_one_or_none()
         if case and case.lead_lawyer_id != user.id and not check_case_access(db, user, doc.case_id, "view"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="ليس لديك صلاحية الاطلاع على ملفات هذه القضية.")
-    p = Path(doc.immutable_vault_path)
+    p = resolve_vault_file(doc.immutable_vault_path)
     if not p.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="الملف الأصلي غير موجود في الخزينة.")
     return FileResponse(

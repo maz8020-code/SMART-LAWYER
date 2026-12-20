@@ -2,6 +2,8 @@ import type {
   AuditEntry,
   BackupItem,
   CaseAclGrant,
+  StorageInfo,
+  StorageMigrateResult,
   CaseCatalogItem,
   CaseItem,
   ClientItem,
@@ -208,6 +210,15 @@ export const api = {
     request<{ target_dir: string; restored_files_count: number }>(
       `/backups/${backupId}/restore`,
       { method: "POST", body: JSON.stringify({ passphrase, target_dir }) },
+      token
+    ),
+
+  // Safe Non-OS Storage
+  getStorageInfo: (token: string) => request<StorageInfo>("/storage/info", {}, token),
+  migrateStorage: (token: string, target_root: string, allow_system_drive = false) =>
+    request<StorageMigrateResult>(
+      "/storage/migrate",
+      { method: "POST", body: JSON.stringify({ target_root, allow_system_drive }) },
       token
     ),
 

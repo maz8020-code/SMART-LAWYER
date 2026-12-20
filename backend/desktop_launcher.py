@@ -13,27 +13,23 @@ import urllib.request
 import webbrowser
 import uvicorn
 
+from backend.core.storage_paths import resolve_and_prepare_data_root
 
-def _configure_local_paths() -> Path:
-    local_app_data = os.environ.get("LOCALAPPDATA")
-    if local_app_data:
-        base_dir = Path(local_app_data) / "SMART-LAWYER"
-    else:
-        base_dir = Path.home() / ".smart_lawyer"
 
-    data_dir = base_dir / "data"
-    vault_dir = base_dir / "vault"
-    backup_dir = base_dir / "backups"
-    log_dir = base_dir / "logs"
-    for d in (data_dir, vault_dir, backup_dir, log_dir):
-        d.mkdir(parents=True, exist_ok=True)
+def _configure_local_paths() -> dict:
+    info = resolve_and_prepare_data_root()
+    data_root: Path = info["data_root"]
+    data_dir: Path = info["data_dir"]
+    vault_dir: Path = info["vault_dir"]
+    backup_dir: Path = info["backup_dir"]
 
     db_file = (data_dir / "smart_lawyer.db").as_posix()
+    os.environ["SMART_LAWYER_DATA_ROOT"] = str(data_root)
     os.environ.setdefault("SMART_LAWYER_DB_URL", f"sqlite:///{db_file}")
     os.environ.setdefault("SMART_LAWYER_VAULT_DIR", str(vault_dir))
     os.environ.setdefault("SMART_LAWYER_BACKUP_DIR", str(backup_dir))
     os.environ.setdefault("SMART_LAWYER_OFFLINE_ONLY", "true")
-    return base_dir
+    return info
 
 
 def _is_server_ready(url: str) -> bool:
@@ -70,13 +66,20 @@ def main() -> None:
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
-    base_dir = _configure_local_paths()
-    log_file = base_dir / "logs" / "launcher.log"
+    storage_info = _configure_local_paths()
+    log_file = storage_info["log_dir"] / "launcher.log"
     logging.basicConfig(
         filename=str(log_file),
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
         encoding="utf-8",
+    )
+    logging.info(
+        "Active data root: %s (on_system_drive=%s, migrated_from=%s, recovered_existing=%s)",
+        storage_info["data_root"],
+        storage_info["on_system_drive"],
+        storage_info["migrated_from"],
+        storage_info["recovered_existing"],
     )
 
     os.environ["SMART_LAWYER_BIND_HOST"] = args.host

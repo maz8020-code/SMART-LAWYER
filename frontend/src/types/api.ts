@@ -222,3 +222,36 @@ export interface CaseAclGrant {
   can_edit_documents: boolean;
   can_delete_documents: boolean;
 }
+
+export interface DriveInfo {
+  letter: string;
+  root: string;
+  drive_type: string;
+  is_system_drive: boolean;
+  free_gb: number;
+  total_gb: number;
+  recommended_path: string;
+}
+
+export interface StorageInfo {
+  data_root: string;
+  db_path: string;
+  vault_dir: string;
+  backup_dir: string;
+  system_drive: string;
+  on_system_drive: boolean;
+  configured_next_root: string;
+  available_drives: DriveInfo[];
+}
+
+export interface StorageMigrateResult {
+  new_root: string;
+  db_path: string;
+  vault_dir: string;
+  backup_dir: string;
+  copied_vault_files: number;
+  copied_backup_files: number;
+  on_system_drive: boolean;
+  restart_required: boolean;
+  message: string;
+}

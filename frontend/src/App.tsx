@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "./services/api";
 import { CasesPage, ClientsPage, ContractsPage, SessionsTasksPage } from "./pages/OfficeModules";
 import { AnalysisAiPage, BackupsPage, DocumentsPage, LegalLibraryPage, SearchReportsPage } from "./pages/LegalAiModules";
-import type { AuditEntry, CaseAclGrant, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
+import type { AuditEntry, CaseAclGrant, StorageInfo, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
 
 type Tab =
   | "dashboard"
@@ -48,6 +48,7 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [netInfo, setNetInfo] = useState<{ lan_enabled: boolean; lan_urls: string[]; local_url: string; port: number; note_ar: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
   const [privacyShield, setPrivacyShield] = useState(false);
   const [aclGrants, setAclGrants] = useState<CaseAclGrant[]>([]);
   const [casesCatalog, setCasesCatalog] = useState<CaseCatalogItem[]>([]);
@@ -122,12 +123,14 @@ export function App() {
   }, []);
 
   const refreshData = async (activeToken: string, activeUser: UserProfile) => {
-    const [dash, ni] = await Promise.all([
+    const [dash, ni, si] = await Promise.all([
       api.dashboard(activeToken),
       api.networkInfo().catch(() => null),
+      api.getStorageInfo(activeToken).catch(() => null),
     ]);
     setSummary(dash);
     if (ni) setNetInfo(ni);
+    if (si) setStorageInfo(si);
     if (activeUser.permissions.includes("users:read")) {
       const [uList, rList] = await Promise.all([api.listUsers(activeToken), api.listRoles(activeToken)]);
       setUsers(uList);
@@ -306,7 +309,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.4.1)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.5.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -363,7 +366,7 @@ export function App() {
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.4.1</span>
+          <span className="brand-badge">SMART LAWYER v1.5.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -397,6 +400,29 @@ export function App() {
               <div className="kpi-card"><div className="kpi-label">عقود تنتهي خلال 30 يوماً</div><div className="kpi-value">{summary.metrics.expiring_contracts_30d}</div></div>
               <div className="kpi-card ok"><div className="kpi-label">المستخدمون النشطون</div><div className="kpi-value">{summary.metrics.active_users} / {summary.metrics.total_users}</div></div>
             </div>
+            {storageInfo && (
+              <div
+                className="card"
+                style={{
+                  borderInlineStart: storageInfo.on_system_drive ? "4px solid #b45309" : "4px solid #047857",
+                }}
+              >
+                <h2>مسار الحفظ الآمن (حماية من فرمتة ويندوز)</h2>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, fontSize: 13.5 }}>
+                  {storageInfo.on_system_drive ? (
+                    <span className="pill warn">⚠️ البيانات على قرص ويندوز ({storageInfo.system_drive})</span>
+                  ) : (
+                    <span className="pill ok">✓ القضايا والملفات والقوانين محفوظة خارج قرص ويندوز ({storageInfo.system_drive || "C:"})</span>
+                  )}
+                  <span className="mono" style={{ fontWeight: 700, color: "#1a365d" }}>{storageInfo.data_root}</span>
+                  {can("backup:manage") && (
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => setTab("backups")}>
+                      تغيير القرص / النسخ الاحتياطي
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {netInfo && (
               <div className="card" style={{ borderInlineStart: "4px solid #047857" }}>
                 <h2>رابط دخول أجهزة المكتب والجوالات (الشبكة المحلية LAN)</h2>

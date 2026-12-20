@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from backend.core.database import get_db
-from backend.document_processing.vault import store_immutable_original
+from backend.document_processing.vault import resolve_vault_file, store_immutable_original
 from backend.models.core import User, UserSession
 from backend.models.legal_ai import LegalArticle, LegalLibraryDocument
 from backend.ocr_engine.pipeline import OCR_WARNING_AR, run_local_ocr_or_extract
@@ -419,7 +419,7 @@ def download_or_view_legal_library_document(
     doc = db.execute(select(LegalLibraryDocument).where(LegalLibraryDocument.id == doc_id)).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ملف القانون غير موجود.")
-    file_path = Path(doc.immutable_vault_path)
+    file_path = resolve_vault_file(doc.immutable_vault_path)
     if not file_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="الملف الأصلي غير موجود في الخزينة.")
     disposition = "attachment" if download else "inline"

@@ -87,3 +87,28 @@ def store_derivative_file(document_id: str, derivative_type: str, ext: str, data
     with open(target, "wb") as f:
         f.write(data)
     return str(target.resolve()), sha256_hex
+
+
+def resolve_vault_file(stored_path: str) -> Path:
+    """Resolve a stored vault file path seamlessly even after moving SMART-LAWYER-DATA to another drive."""
+    direct = Path(stored_path)
+    if direct.is_file():
+        return direct
+
+    normalized = stored_path.replace("\\", "/")
+    vault_root = Path(get_settings().vault_dir)
+    for marker in ("/originals/", "/derivatives/", "originals/", "derivatives/"):
+        idx = normalized.lower().find(marker)
+        if idx != -1:
+            rel = normalized[idx:].lstrip("/")
+            candidate = vault_root / Path(rel)
+            if candidate.is_file():
+                return candidate
+
+    # Fallback: match by filename inside current vault_dir/originals
+    fname = Path(normalized).name
+    if fname and vault_root.is_dir():
+        for match in vault_root.rglob(fname):
+            if match.is_file():
+                return match
+    return direct

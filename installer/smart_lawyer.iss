@@ -1,6 +1,6 @@
 ; SMART LAWYER – المحامي الذكي v1.0.0 Windows 64-bit Installer (Inno Setup 6)
 #define MyAppName "SMART LAWYER"
-#define MyAppVersion "1.4.1"
+#define MyAppVersion "1.5.0"
 #define MyAppPublisher "SMART LAWYER Legal Tech"
 #define MyAppExeName "SmartLawyerBackend.exe"
 

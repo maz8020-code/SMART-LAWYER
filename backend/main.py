@@ -21,6 +21,7 @@ from backend.api.v1 import (
     legal_library,
     search_reports,
     sessions_tasks,
+    storage,
     users,
 )
 from backend.core.config import get_settings
@@ -136,6 +137,7 @@ def create_app() -> FastAPI:
         sessions_tasks.router, contracts_team.router, documents.router,
         devices.router, legal_library.router, evidence_witnesses.router,
         analysis_ai.router, search_reports.router, backups.router,
+        storage.router,
         audit.router, dashboard.router,
     ):
         app.include_router(r, prefix="/api/v1")

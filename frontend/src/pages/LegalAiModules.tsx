@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../services/api";
-import type { BackupItem, CaseItem, DocumentItem, LawPresetItem, LegalArticleItem, LegalLibraryDocItem } from "../types/api";
+import type { BackupItem, StorageInfo, CaseItem, DocumentItem, LawPresetItem, LegalArticleItem, LegalLibraryDocItem } from "../types/api";
 
 export function DocumentsPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -728,14 +728,34 @@ export function SearchReportsPage({ token, readOnly = false }: { token: string; 
 
 export function BackupsPage({ token }: { token: string }) {
   const [backups, setBackups] = useState<BackupItem[]>([]);
+  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
+  const [targetRoot, setTargetRoot] = useState("");
+  const [migrating, setMigrating] = useState(false);
   const [passphrase, setPassphrase] = useState("");
-  const [restoreDir, setRestoreDir] = useState("C:\Temp\SmartLawyerRestoreTest");
+  const [restoreDir, setRestoreDir] = useState("D:\\SMART-LAWYER-RESTORE-TEST");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const load = async () => {
-    try { setBackups(await api.listBackups(token)); }
-    catch (e) { setErr((e as Error).message); }
+    try {
+      const [bList, sInfo] = await Promise.all([
+        api.listBackups(token),
+        api.getStorageInfo(token).catch(() => null),
+      ]);
+      setBackups(bList);
+      if (sInfo) {
+        setStorageInfo(sInfo);
+        const nonOs = sInfo.available_drives.find((d) => !d.is_system_drive);
+        if (!targetRoot) {
+          setTargetRoot(nonOs ? nonOs.recommended_path : sInfo.configured_next_root);
+        }
+        if (nonOs) {
+          setRestoreDir(`${nonOs.root}SMART-LAWYER-RESTORE-TEST`);
+        }
+      }
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   };
   useEffect(() => { load(); }, [token]);
 
@@ -748,11 +768,92 @@ export function BackupsPage({ token }: { token: string }) {
     } catch (ex) { setErr((ex as Error).message); }
   };
 
+  const handleMigrateStorage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetRoot.trim()) return;
+    setErr(null); setMsg(null); setMigrating(true);
+    try {
+      const res = await api.migrateStorage(token, targetRoot.trim(), false);
+      setMsg(`${res.message} (ملفات الخزنة المنقولة: ${res.copied_vault_files} | النسخ الاحتياطية: ${res.copied_backup_files})`);
+      await load();
+    } catch (ex) {
+      setErr((ex as Error).message);
+    } finally {
+      setMigrating(false);
+    }
+  };
+
   return (
     <div>
-      <div className="page-header"><h1>النسخ الاحتياطي المشفّر والاستعادة (AES-256-GCM)</h1></div>
+      <div className="page-header"><h1>مسار التخزين الآمن والنسخ الاحتياطي المشفّر (AES-256-GCM)</h1></div>
       {err && <div className="alert alert-err">{err}</div>}
       {msg && <div className="alert alert-ok">{msg}</div>}
+
+      {storageInfo && (
+        <div
+          className="card"
+          style={{
+            borderInlineStart: storageInfo.on_system_drive ? "4px solid #b45309" : "4px solid #047857",
+          }}
+        >
+          <h2>مسار حفظ القضايا والملفات والقوانين (حماية من فرمتة ويندوز)</h2>
+          <p style={{ margin: "0 0 10px", fontSize: 13.5, color: "#475569" }}>
+            يحفظ التطبيق قاعدة البيانات وخزنة الملفات والقوانين تلقائياً على قرص منفصل عن قرص نظام ويندوز ({storageInfo.system_drive || "C:"}) حتى لا تتعرض البيانات للمسح عند إعادة تثبيت أو فرمتة ويندوز.
+          </p>
+          <div style={{ display: "grid", gap: 6, marginBottom: 12, fontSize: 13.5 }}>
+            <div>
+              <strong>الحالة الحالية: </strong>
+              {storageInfo.on_system_drive ? (
+                <span className="pill warn">⚠️ محفوظ على قرص ويندوز ({storageInfo.system_drive}) — يُنصح بالنقل لقرص آخر</span>
+              ) : (
+                <span className="pill ok">✓ آمن ومحفوظ خارج قرص ويندوز ({storageInfo.system_drive || "C:"})</span>
+              )}
+            </div>
+            <div><strong>المجلد النشط حالياً: </strong><span className="mono">{storageInfo.data_root}</span></div>
+            <div><strong>مجلد الخزنة (الملفات والقوانين): </strong><span className="mono">{storageInfo.vault_dir}</span></div>
+            {storageInfo.configured_next_root !== storageInfo.data_root && (
+              <div className="alert alert-ok" style={{ marginTop: 6 }}>
+                المسار المجهّز للتشغيل القادم: <span className="mono">{storageInfo.configured_next_root}</span> — أعد تشغيل التطبيق لتفعيله.
+              </div>
+            )}
+          </div>
+
+          {storageInfo.available_drives.filter((d) => !d.is_system_drive).length > 0 && (
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>الأقراص المتاحة خارج قرص ويندوز (اضغط لاختيار القرص):</div>
+              <div className="row-actions" style={{ flexWrap: "wrap" }}>
+                {storageInfo.available_drives
+                  .filter((d) => !d.is_system_drive)
+                  .map((d) => (
+                    <button
+                      key={d.letter}
+                      type="button"
+                      className={`btn btn-sm ${targetRoot === d.recommended_path ? "btn-primary" : "btn-outline"}`}
+                      onClick={() => setTargetRoot(d.recommended_path)}
+                    >
+                      {d.recommended_path} ({d.free_gb} GB متاحة)
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleMigrateStorage} className="form-grid" autoComplete="off">
+            <label className="field-label" style={{ gridColumn: "span 2" }}>مسار الحفظ المطلوب (يجب أن يكون خارج قرص ويندوز)
+              <input
+                value={targetRoot}
+                onChange={(e) => setTargetRoot(e.target.value)}
+                placeholder="مثال: D:\SMART-LAWYER-DATA أو E:\SMART-LAWYER-DATA"
+                required
+              />
+            </label>
+            <button className="btn btn-primary" type="submit" disabled={migrating}>
+              {migrating ? "جارٍ نقل البيانات بأمان..." : "نقل وحفظ البيانات إلى هذا القرص"}
+            </button>
+          </form>
+        </div>
+      )}
+
       <div className="card">
         <h2>إنشاء نسخة احتياطية محلية مشفّرة</h2>
         <form onSubmit={create} className="form-grid" autoComplete="off">
