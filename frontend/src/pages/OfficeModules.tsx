@@ -175,6 +175,7 @@ export function CasesPage({ token, user, readOnly = false }: { token: string; us
           <button className="btn btn-primary" type="submit">إنشاء القضية</button>
         </form>
       </div>
+      )}
       <div className="card">
         <h2>القضايا المصرّح لك بها ({cases.length})</h2>
         <div className="table-wrap">
@@ -268,6 +269,7 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
           <button className="btn btn-primary" type="submit">حفظ الجلسة</button>
         </form>
       </div>
+      )}
       {!readOnly && (
       <div className="card">
         <h2>إضافة مهمة قانونية</h2>
@@ -277,6 +279,7 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
           <button className="btn btn-accent" type="submit">إضافة المهمة</button>
         </form>
       </div>
+      )}
       <div className="card">
         <h2>الجلسات المجدولة ({sessions.length}) والمهام ({tasks.length})</h2>
         <div className="table-wrap">
@@ -361,6 +364,7 @@ export function ContractsPage({ token, readOnly = false }: { token: string; read
           <button className="btn btn-primary" type="submit">حفظ</button>
         </form>
       </div>
+      )}
       <div className="card">
         <h2>السجل ({contracts.length})</h2>
         <div className="table-wrap">

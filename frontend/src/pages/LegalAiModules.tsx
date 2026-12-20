@@ -712,6 +712,7 @@ export function SearchReportsPage({ token, readOnly = false }: { token: string; 
           </div>
         )}
       </div>
+      {!readOnly && (
       <div className="card">
         <h2>تصدير تقارير القضايا (غير مالية)</h2>
         <div className="row-actions">
@@ -720,6 +721,7 @@ export function SearchReportsPage({ token, readOnly = false }: { token: string; 
           <button className="btn btn-outline" onClick={() => downloadReport("json")}>تصدير JSON</button>
         </div>
       </div>
+      )}
     </div>
   );
 }
