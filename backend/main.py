@@ -11,6 +11,7 @@ from backend.api.v1 import (
     audit,
     auth,
     backups,
+    calendar_alerts,
     cases,
     clients,
     contracts_team,
@@ -18,7 +19,9 @@ from backend.api.v1 import (
     devices,
     documents,
     evidence_witnesses,
+    firm_settings,
     legal_library,
+    legal_templates,
     search_reports,
     sessions_tasks,
     storage,
@@ -55,7 +58,12 @@ async def lifespan(_app: FastAPI):
         seed_roles_and_permissions(db)
     finally:
         db.close()
-    yield
+    from backend.services.auto_backup_scheduler import auto_backup_worker  # noqa: PLC0415
+    auto_backup_worker.start()
+    try:
+        yield
+    finally:
+        auto_backup_worker.stop()
 
 
 def _resolve_frontend_dist() -> Path | None:
@@ -150,7 +158,7 @@ def create_app() -> FastAPI:
         sessions_tasks.router, contracts_team.router, documents.router,
         devices.router, legal_library.router, evidence_witnesses.router,
         analysis_ai.router, search_reports.router, backups.router,
-        storage.router,
+        storage.router, calendar_alerts.router, legal_templates.router, firm_settings.router,
         audit.router, dashboard.router,
     ):
         app.include_router(r, prefix="/api/v1")

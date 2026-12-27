@@ -1,7 +1,7 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from backend.core.database import get_db
 from backend.models.core import User, UserCaseAccess, UserSession
 from backend.models.office import Case, Client
@@ -250,3 +250,134 @@ def update_case(
     db.commit()
     db.refresh(case)
     return _serialize_case(case)
+
+
+@router.get("/{case_id}/dossier/pdf")
+def export_case_dossier_pdf(
+    case_id: str,
+    current: tuple[User, UserSession] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export an official branded Case Dossier PDF (summary, parties, sessions, evidence, witnesses, docs)."""
+    from urllib.parse import quote  # noqa: PLC0415
+    from fastapi.responses import Response  # noqa: PLC0415
+    from backend.models.documents import Document  # noqa: PLC0415
+    from backend.models.legal_ai import EvidenceItem, Witness  # noqa: PLC0415
+    from backend.models.office import CourtSession, Task  # noqa: PLC0415
+    from backend.services.pdf_dossier_service import build_case_dossier_pdf  # noqa: PLC0415
+
+    user, _ = current
+    if user.role.code == "read_only":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="تصدير ملف القضية الشامل محظور لحساب القراءة فقط.",
+        )
+
+    case = db.execute(
+        select(Case).options(joinedload(Case.client)).where(Case.id == case_id)
+    ).scalar_one_or_none()
+    if not case:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="القضية غير موجودة.")
+    if case.lead_lawyer_id != user.id and not check_case_access(db, user, case.id, "view"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="ليس لديك صلاحية الوصول إلى هذه القضية.")
+
+    sessions = db.execute(
+        select(CourtSession).where(CourtSession.case_id == case.id).order_by(CourtSession.session_date.asc())
+    ).scalars().all()
+    tasks = db.execute(
+        select(Task).where(Task.case_id == case.id).order_by(Task.due_date.asc())
+    ).scalars().all()
+    evidence = db.execute(
+        select(EvidenceItem).where(EvidenceItem.case_id == case.id).order_by(EvidenceItem.created_at.asc())
+    ).scalars().all()
+    witnesses = db.execute(
+        select(Witness).where(Witness.case_id == case.id).order_by(Witness.created_at.asc())
+    ).scalars().all()
+    docs = db.execute(
+        select(Document).where(Document.case_id == case.id).order_by(Document.uploaded_at.desc())
+    ).scalars().all()
+
+    pdf_bytes = build_case_dossier_pdf(
+        case_data={
+            "case_number": case.case_number,
+            "court_case_number": case.court_case_number,
+            "title": case.title,
+            "court_name": case.court_name,
+            "circuit_name": case.circuit_name,
+            "judge_name": case.judge_name,
+            "opponent_name": case.opponent_name,
+            "status": case.status,
+            "next_session_date": case.next_session_date.isoformat() if case.next_session_date else None,
+            "confidentiality_level": case.confidentiality_level,
+        },
+        client_data={
+            "full_name": case.client.full_name if case.client else "-",
+            "phone": case.client.phone if case.client else "-",
+        },
+        sessions=[
+            {
+                "session_date": s.session_date.isoformat(),
+                "session_time": s.session_time,
+                "status": s.status,
+                "decision_summary": s.decision_summary,
+                "follow_up_notes": s.follow_up_notes,
+            }
+            for s in sessions
+        ],
+        tasks=[
+            {
+                "due_date": t.due_date.isoformat(),
+                "is_legal_deadline": t.is_legal_deadline,
+                "status": t.status,
+                "title": t.title,
+                "legal_basis_text": t.legal_basis_text,
+            }
+            for t in tasks
+        ],
+        evidence=[
+            {
+                "evidence_type": e.evidence_type,
+                "strength_assessment": getattr(e, "strength_assessment", None),
+                "status": getattr(e, "status", None),
+                "title": e.title,
+            }
+            for e in evidence
+        ],
+        witnesses=[
+            {
+                "full_name": w.full_name,
+                "role_or_relation": getattr(w, "role_or_relation", None),
+                "contact_info": getattr(w, "contact_info", None),
+                "statement_summary": getattr(w, "statement_summary", None),
+            }
+            for w in witnesses
+        ],
+        documents=[
+            {
+                "doc_category": d.doc_category,
+                "original_filename": d.original_filename,
+                "sha256_hash": d.sha256_hash,
+            }
+            for d in docs
+        ],
+        generated_by=user.full_name or user.username,
+    )
+
+    record_audit_event(
+        db,
+        actor_user_id=user.id,
+        actor_username=user.username,
+        action_type="CASE_DOSSIER_PDF_EXPORTED",
+        target_entity="case",
+        target_id=case.id,
+        details={"case_number": case.case_number, "size_bytes": len(pdf_bytes)},
+    )
+    db.commit()
+
+    safe_no = (case.case_number or case.id).replace("/", "-").replace(" ", "_")
+    filename = f"SMART-LAWYER-Dossier-{safe_no}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )

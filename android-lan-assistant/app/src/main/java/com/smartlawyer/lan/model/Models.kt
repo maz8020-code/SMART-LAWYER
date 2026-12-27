@@ -73,3 +73,43 @@ data class UploadDocumentResponse(
     @SerializedName("original_filename") val originalFilename: String,
     @SerializedName("sha256_hash") val sha256Hash: String,
 )
+
+
+data class AlertSessionItem(
+    val id: String,
+    @SerializedName("case_number") val caseNumber: String = "",
+    @SerializedName("case_title") val caseTitle: String = "",
+    @SerializedName("court_name") val courtName: String = "",
+    @SerializedName("session_date") val sessionDate: String = "",
+    @SerializedName("session_time") val sessionTime: String = "",
+    @SerializedName("days_left") val daysLeft: Int = 0,
+)
+
+data class AlertDeadlineItem(
+    val id: String,
+    val title: String = "",
+    @SerializedName("due_date") val dueDate: String = "",
+    @SerializedName("is_overdue") val isOverdue: Boolean = false,
+)
+
+data class AlertPoaItem(
+    val id: String,
+    val title: String = "",
+    @SerializedName("client_name") val clientName: String = "",
+    @SerializedName("expiry_date") val expiryDate: String = "",
+    @SerializedName("days_left") val daysLeft: Int = 0,
+)
+
+data class ProactiveAlertsResponse(
+    @SerializedName("as_of") val asOf: String = "",
+    @SerializedName("total_alerts") val totalAlerts: Int = 0,
+    @SerializedName("sessions_48h") val sessions48h: List<AlertSessionItem> = emptyList(),
+    @SerializedName("upcoming_deadlines") val upcomingDeadlines: List<AlertDeadlineItem> = emptyList(),
+    @SerializedName("expiring_poas") val expiringPoas: List<AlertPoaItem> = emptyList(),
+)
+
+data class FirmIdentityInfo(
+    @SerializedName("firm_name") val firmName: String = "المحامي الذكي",
+    @SerializedName("managing_lawyer") val managingLawyer: String = "",
+    @SerializedName("phone") val phone: String = "",
+)

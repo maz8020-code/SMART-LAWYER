@@ -88,7 +88,8 @@ def main() -> None:
     os.environ["SMART_LAWYER_BIND_HOST"] = args.host
     os.environ["SMART_LAWYER_PORT"] = str(args.port)
     local_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
-    use_https = args.https or os.environ.get("SMART_LAWYER_LAN_HTTPS", "").lower() == "true"
+    from backend.services.firm_settings_service import load_firm_settings  # noqa: PLC0415
+    use_https = args.https or os.environ.get("SMART_LAWYER_LAN_HTTPS", "").lower() == "true" or bool(load_firm_settings().get("lan_https_enabled", False))
     scheme = "https" if use_https else "http"
     url = f"{scheme}://{local_host}:{args.port}"
     # If SMART LAWYER is already running, just open the browser window instead of crashing on port bind

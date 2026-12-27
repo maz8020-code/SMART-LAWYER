@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "./services/api";
 import { CasesPage, ClientsPage, ContractsPage, SessionsTasksPage } from "./pages/OfficeModules";
 import { AnalysisAiPage, BackupsPage, DocumentsPage, LegalLibraryPage, SearchReportsPage } from "./pages/LegalAiModules";
+import { CourtCalendarPage, FirmSettingsPage, LegalTemplatesPage } from "./pages/V18Modules";
 import type { AuditEntry, CaseAclGrant, StorageInfo, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
 
 type Tab =
@@ -9,6 +10,9 @@ type Tab =
   | "clients"
   | "cases"
   | "sessions"
+  | "calendar"
+  | "templates"
+  | "settings"
   | "contracts"
   | "documents"
   | "library"
@@ -49,6 +53,7 @@ export function App() {
   const [netInfo, setNetInfo] = useState<{ lan_enabled: boolean; lan_urls: string[]; local_url: string; port: number; note_ar: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
+  const [proactiveAlerts, setProactiveAlerts] = useState<{ total_alerts: number; sessions_48h: any[]; upcoming_deadlines: any[]; expiring_poas: any[] } | null>(null);
   const [privacyShield, setPrivacyShield] = useState(false);
   const [aclGrants, setAclGrants] = useState<CaseAclGrant[]>([]);
   const [casesCatalog, setCasesCatalog] = useState<CaseCatalogItem[]>([]);
@@ -144,6 +149,7 @@ export function App() {
     setSummary(dash);
     if (ni) setNetInfo(ni);
     if (si) setStorageInfo(si);
+    api.getProactiveAlerts(activeToken).then(setProactiveAlerts).catch(() => {});
     if (activeUser.permissions.includes("users:read")) {
       const [uList, rList] = await Promise.all([api.listUsers(activeToken), api.listRoles(activeToken)]);
       setUsers(uList);
@@ -322,7 +328,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.7.0)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.8.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -379,7 +385,7 @@ export function App() {
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.7.0</span>
+          <span className="brand-badge">SMART LAWYER v1.8.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -397,6 +403,17 @@ export function App() {
         {error && <div className="alert alert-err">{error}</div>}
         {notice && <div className="alert alert-ok">{notice}</div>}
 
+                {proactiveAlerts && proactiveAlerts.total_alerts > 0 && (
+          <div className="alert" style={{ background: "#fffbeb", border: "1px solid #f59e0b", color: "#92400e", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+            <div>
+              <strong>تنبيهات استباقية فورية ({proactiveAlerts.total_alerts}):</strong>{" "}
+              {proactiveAlerts.sessions_48h.length > 0 && <span>جلسات خلال 48 ساعة: <strong>{proactiveAlerts.sessions_48h.length}</strong> | </span>}
+              {proactiveAlerts.upcoming_deadlines.length > 0 && <span>مواعيد طعن/قانونية: <strong>{proactiveAlerts.upcoming_deadlines.length}</strong> | </span>}
+              {proactiveAlerts.expiring_poas.length > 0 && <span>وكالات قريبة الانتهاء: <strong>{proactiveAlerts.expiring_poas.length}</strong></span>}
+            </div>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => setTab("calendar")}>فتح تقويم الجلسات</button>
+          </div>
+        )}
         {tab === "dashboard" && summary && (
           <div>
             <div className="page-header">

@@ -9,7 +9,7 @@ on:
       release_version:
         description: "Release version label (e.g. 1.0.1)"
         required: false
-        default: "1.4.1"
+        default: "1.8.0"
 
 permissions:
   contents: write
@@ -73,6 +73,10 @@ jobs:
             --collect-submodules backend `
             --collect-all argon2 `
             --collect-all cryptography `
+            --collect-all docx `
+            --collect-all reportlab `
+            --collect-all arabic_reshaper `
+            --collect-all bidi `
             --hidden-import "uvicorn.logging" `
             --hidden-import "uvicorn.loops.auto" `
             --hidden-import "uvicorn.protocols.http.auto" `
@@ -124,7 +128,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $ver = "${{ inputs.release_version }}"
-          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.4.1" }
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "${{ github.ref_name }}".TrimStart("v") }
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.8.0" }
           New-Item -ItemType Directory -Force -Path dist_release | Out-Null
           Copy-Item "dist_installer\*.exe" dist_release\ -Force
           Copy-Item -Recurse -Force documentation dist_bundle\documentation

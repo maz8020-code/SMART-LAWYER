@@ -2,7 +2,8 @@ from datetime import date
 import json
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from backend.services.pdf_dossier_service import watermark_pdf_bytes
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from backend.core.database import get_db
@@ -229,6 +230,19 @@ def view_or_download_document(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="تحذير أمني: تم رصد تلاعب أو تلف في الملف الأصلي داخل الخزنة (بصمة SHA-256 غير مطابقة). تم حظر فتح الملف وتسجيل الحادثة.",
             )
+    if user.role.code == "read_only" and (
+        (doc.mime_type or "").lower() == "application/pdf" or p.suffix.lower() == ".pdf"
+    ):
+        wm_bytes = watermark_pdf_bytes(p.read_bytes(), user.username)
+        return Response(
+            content=wm_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": "inline",
+                "Cache-Control": "no-store, no-cache, must-revalidate",
+                "X-SmartLawyer-Watermarked": "server-side",
+            },
+        )
     return FileResponse(
         path=str(p),
         media_type=doc.mime_type,

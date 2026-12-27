@@ -226,4 +226,89 @@ export const api = {
   listAuditLogs: (token: string) => request<AuditEntry[]>("/audit-logs?limit=80", {}, token),
   verifyAuditChain: (token: string) =>
     request<{ valid: boolean; total_entries: number; broken_at_seq_id: number | null }>("/audit-logs/verify", {}, token),
+
+  // v1.8.0 Court Calendar & Proactive Alerts
+  getCalendarEvents: (token: string, year: number, month: number) =>
+    request<{ start_date: string; end_date: string; count: number; events: Array<Record<string, any>> }>(
+      `/calendar/events?year=${year}&month=${month}`,
+      {},
+      token
+    ),
+  getProactiveAlerts: (token: string) =>
+    request<{
+      as_of: string;
+      total_alerts: number;
+      sessions_48h: Array<Record<string, any>>;
+      upcoming_deadlines: Array<Record<string, any>>;
+      expiring_poas: Array<Record<string, any>>;
+    }>("/calendar/alerts", {}, token),
+  getWeeklySchedule: (token: string, startDate?: string) =>
+    request<Record<string, any>>(
+      `/calendar/weekly-schedule${startDate ? `?start_date=${encodeURIComponent(startDate)}` : ""}`,
+      {},
+      token
+    ),
+
+  // v1.8.0 Yemeni Legal Templates (.docx) & Case Dossier PDF
+  listTemplates: (token: string) =>
+    request<Array<{ key: string; title_ar: string; category: string; description: string }>>("/templates", {}, token),
+  exportTemplateDocx: async (token: string, payload: Record<string, unknown>) => {
+    const res = await fetch(`${API_BASE}/templates/export-docx`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "تعذر تصدير الملف" }));
+      throw new Error(err.detail || "تعذر تصدير الملف");
+    }
+    const blob = await res.blob();
+    return { blob, filename: `SMART-LAWYER-${payload.template_key || "template"}.docx` };
+  },
+  exportCaseDossierPdf: async (token: string, caseId: string) => {
+    const res = await fetch(`${API_BASE}/cases/${caseId}/dossier/pdf`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "تعذر توليد ملف القضية الشامل" }));
+      throw new Error(err.detail || "تعذر توليد ملف القضية الشامل");
+    }
+    const blob = await res.blob();
+    return { blob, filename: `SMART-LAWYER-Dossier-${caseId.slice(0, 8)}.pdf` };
+  },
+
+  // v1.8.0 Firm Identity, LAN HTTPS & Auto-Backup Schedule
+  getFirmSettings: (token: string) => request<Record<string, any>>("/settings/firm", {}, token),
+  updateFirmSettings: (token: string, payload: Record<string, unknown>) =>
+    request<Record<string, any>>("/settings/firm", { method: "PUT", body: JSON.stringify(payload) }, token),
+  uploadFirmLogo: async (token: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${API_BASE}/settings/firm/logo`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "فشل رفع الشعار" }));
+      throw new Error(err.detail || "فشل رفع الشعار");
+    }
+    return res.json();
+  },
+  getLanHttpsStatus: (token: string) => request<Record<string, any>>("/settings/lan-https", {}, token),
+  setLanHttpsStatus: (token: string, enabled: boolean) =>
+    request<Record<string, any>>("/settings/lan-https", { method: "PUT", body: JSON.stringify({ enabled }) }, token),
+  downloadLanCert: async (token: string) => {
+    const res = await fetch(`${API_BASE}/settings/lan-https/cert`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error("تعذر تنزيل الشهادة");
+    return res.blob();
+  },
+  getBackupSchedule: (token: string) => request<Record<string, any>>("/backups/schedule", {}, token),
+  updateBackupSchedule: (token: string, payload: Record<string, unknown>) =>
+    request<Record<string, any>>("/backups/schedule", { method: "PUT", body: JSON.stringify(payload) }, token),
+  runBackupScheduleNow: (token: string) =>
+    request<Record<string, any>>("/backups/schedule/run-now", { method: "POST" }, token),
+
 };

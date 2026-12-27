@@ -94,6 +94,15 @@ class SmartLawyerApiClient(rawBaseUrl: String) {
         return gson.fromJson(getJson("/tasks", token), type)
     }
 
+
+    suspend fun getProactiveAlerts(token: String): ProactiveAlertsResponse {
+        return gson.fromJson(getJson("/calendar/alerts", token), ProactiveAlertsResponse::class.java)
+    }
+
+    suspend fun getFirmIdentity(token: String): FirmIdentityInfo {
+        return gson.fromJson(getJson("/settings/firm", token), FirmIdentityInfo::class.java)
+    }
+
     suspend fun listLegalLibraryDocs(token: String): List<LegalLibraryDocItem> {
         val type = object : TypeToken<List<LegalLibraryDocItem>>() {}.type
         return gson.fromJson(getJson("/legal-library/documents", token), type)

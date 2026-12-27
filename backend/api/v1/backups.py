@@ -169,3 +169,70 @@ def restore_backup(
         return result
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+class AutoBackupScheduleRequest(BaseModel):
+    enabled: bool = False
+    frequency: Literal["DAILY", "WEEKLY"] = "DAILY"
+    run_time: str = Field(default="02:00", max_length=8)
+    weekday: int = Field(default=4, ge=0, le=6)
+    destination_dir: str | None = None
+    retention_count: int = Field(default=7, ge=1, le=60)
+    passphrase: str | None = Field(default=None, max_length=128)
+
+
+@router.get("/schedule")
+def get_backup_schedule(
+    _actor: User = Depends(require_permission("backup:manage")),
+):
+    from backend.services.auto_backup_scheduler import load_backup_schedule  # noqa: PLC0415
+
+    return load_backup_schedule(mask_secret=True)
+
+
+@router.put("/schedule")
+def update_backup_schedule(
+    payload: AutoBackupScheduleRequest,
+    actor: User = Depends(require_permission("backup:manage")),
+    db: Session = Depends(get_db),
+):
+    from backend.services.auto_backup_scheduler import save_backup_schedule  # noqa: PLC0415
+
+    try:
+        updated = save_backup_schedule(
+            enabled=payload.enabled,
+            frequency=payload.frequency,
+            run_time=payload.run_time,
+            weekday=payload.weekday,
+            destination_dir=payload.destination_dir,
+            retention_count=payload.retention_count,
+            passphrase=payload.passphrase,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    record_audit_event(
+        db,
+        actor_user_id=actor.id,
+        actor_username=actor.username,
+        action_type="AUTO_BACKUP_SCHEDULE_UPDATED",
+        target_entity="backup",
+        details={
+            "enabled": updated["enabled"],
+            "frequency": updated["frequency"],
+            "retention_count": updated["retention_count"],
+        },
+    )
+    db.commit()
+    return updated
+
+
+@router.post("/schedule/run-now")
+def trigger_scheduled_backup_now(
+    actor: User = Depends(require_permission("backup:manage")),
+):
+    from backend.services.auto_backup_scheduler import run_scheduled_backup_now  # noqa: PLC0415
+
+    try:
+        return run_scheduled_backup_now(actor_user_id=actor.id, actor_username=actor.username)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"تعذر تنفيذ النسخ التلقائي: {exc}")

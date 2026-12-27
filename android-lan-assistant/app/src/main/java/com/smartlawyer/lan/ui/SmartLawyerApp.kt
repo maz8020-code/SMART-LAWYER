@@ -249,6 +249,8 @@ private fun MainWorkspaceScreen(
     var sessions by remember { mutableStateOf<List<SessionItem>>(emptyList()) }
     var tasks by remember { mutableStateOf<List<TaskItem>>(emptyList()) }
     var laws by remember { mutableStateOf<List<LegalLibraryDocItem>>(emptyList()) }
+    var proactiveAlerts by remember { mutableStateOf<ProactiveAlertsResponse?>(null) }
+    var firmInfo by remember { mutableStateOf<FirmIdentityInfo?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var refreshing by remember { mutableStateOf(false) }
 
@@ -261,6 +263,8 @@ private fun MainWorkspaceScreen(
                 sessions = runCatching { client.listSessions(token) }.getOrDefault(emptyList())
                 tasks = runCatching { client.listTasks(token) }.getOrDefault(emptyList())
                 laws = runCatching { client.listLegalLibraryDocs(token) }.getOrDefault(emptyList())
+                proactiveAlerts = runCatching { client.getProactiveAlerts(token) }.getOrNull()
+                firmInfo = runCatching { client.getFirmIdentity(token) }.getOrNull()
             } catch (e: Exception) {
                 err = e.message
             } finally {
@@ -276,7 +280,7 @@ private fun MainWorkspaceScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("المحامي الذكي (LAN)", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(firmInfo?.firmName?.ifBlank { "المحامي الذكي (LAN v1.8.0)" } ?: "المحامي الذكي (LAN v1.8.0)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Text("${user.fullName} — ${user.roleNameAr}", fontSize = 12.sp, color = Color(0xFFCBD5E1))
                     }
                 },
@@ -329,6 +333,29 @@ private fun MainWorkspaceScreen(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(12.dp)) {
+            val al = proactiveAlerts
+            if (al != null && al.totalAlerts > 0) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBEB)),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            "تنبيهات استباقية (${al.totalAlerts}): جلسات 48 ساعة (${al.sessions48h.size}) • مواعيد طعن (${al.upcomingDeadlines.size}) • وكالات (${al.expiringPoas.size})",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AmberWarn,
+                        )
+                        al.sessions48h.take(2).forEach { s ->
+                            Text(
+                                "• ${s.sessionDate} ${s.sessionTime} — ${s.caseTitle} (${s.courtName})",
+                                fontSize = 12.sp,
+                                color = Color(0xFF78350F),
+                            )
+                        }
+                    }
+                }
+            }
             if (isReadOnly) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF3C7)),
