@@ -150,7 +150,7 @@ def restore_encrypted_backup(
                 continue
             # Prevent path traversal
             dest_path = (target / member).resolve()
-            if not str(dest_path).startswith(str(target)):
+            if not dest_path.is_relative_to(target):
                 raise ValueError("تم رصد مسار غير آمن داخل النسخة الاحتياطية.")
             dest_path.parent.mkdir(parents=True, exist_ok=True)
             dest_path.write_bytes(zf.read(member))

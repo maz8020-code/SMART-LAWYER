@@ -37,6 +37,19 @@ from backend.security.rbac import seed_roles_and_permissions
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    if os.environ.get("SMART_LAWYER_ENFORCE_AUDIT_TRIGGERS", "").lower() == "true" and str(engine.url).startswith("sqlite"):
+        from sqlalchemy import text  # noqa: PLC0415
+        with engine.begin() as conn:
+            conn.execute(text(
+                "CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_update "
+                "BEFORE UPDATE ON audit_logs BEGIN "
+                "SELECT RAISE(ABORT, 'Audit logs are strictly immutable and append-only'); END;"
+            ))
+            conn.execute(text(
+                "CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_delete "
+                "BEFORE DELETE ON audit_logs BEGIN "
+                "SELECT RAISE(ABORT, 'Audit logs are strictly immutable and append-only'); END;"
+            ))
     db = SessionLocal()
     try:
         seed_roles_and_permissions(db)

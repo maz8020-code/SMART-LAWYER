@@ -13,7 +13,7 @@ import urllib.request
 import webbrowser
 import uvicorn
 
-from backend.core.storage_paths import resolve_and_prepare_data_root
+from backend.core.storage_paths import ensure_local_tls_cert, load_or_create_jwt_secret, resolve_and_prepare_data_root
 
 
 def _configure_local_paths() -> dict:
@@ -29,6 +29,8 @@ def _configure_local_paths() -> dict:
     os.environ.setdefault("SMART_LAWYER_VAULT_DIR", str(vault_dir))
     os.environ.setdefault("SMART_LAWYER_BACKUP_DIR", str(backup_dir))
     os.environ.setdefault("SMART_LAWYER_OFFLINE_ONLY", "true")
+    os.environ.setdefault("SMART_LAWYER_JWT_SECRET", load_or_create_jwt_secret(data_dir))
+    os.environ.setdefault("SMART_LAWYER_ENFORCE_AUDIT_TRIGGERS", "true")
     return info
 
 
@@ -64,6 +66,7 @@ def main() -> None:
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--https", action="store_true", help="Enable local self-signed HTTPS on Office LAN")
     args = parser.parse_args()
 
     storage_info = _configure_local_paths()
@@ -85,7 +88,9 @@ def main() -> None:
     os.environ["SMART_LAWYER_BIND_HOST"] = args.host
     os.environ["SMART_LAWYER_PORT"] = str(args.port)
     local_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
-    url = f"http://{local_host}:{args.port}"
+    use_https = args.https or os.environ.get("SMART_LAWYER_LAN_HTTPS", "").lower() == "true"
+    scheme = "https" if use_https else "http"
+    url = f"{scheme}://{local_host}:{args.port}"
     # If SMART LAWYER is already running, just open the browser window instead of crashing on port bind
     if _is_server_ready(url):
         logging.info("SMART LAWYER is already running at %s; opening browser.", url)
@@ -100,7 +105,19 @@ def main() -> None:
         if not args.no_browser:
             threading.Thread(target=_open_browser_when_ready, args=(url,), daemon=True).start()
 
-        uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+        if use_https:
+            from backend.main import _detect_local_lan_ips  # noqa: PLC0415
+            cert_file, key_file = ensure_local_tls_cert(storage_info["data_dir"], _detect_local_lan_ips())
+            uvicorn.run(
+                app,
+                host=args.host,
+                port=args.port,
+                log_level="info",
+                ssl_certfile=str(cert_file),
+                ssl_keyfile=str(key_file),
+            )
+        else:
+            uvicorn.run(app, host=args.host, port=args.port, log_level="info")
     except Exception:
         err_text = traceback.format_exc()
         logging.error("Fatal startup error:\n%s", err_text)

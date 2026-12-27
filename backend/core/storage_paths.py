@@ -345,3 +345,78 @@ def migrate_data_root(
             "أعد تشغيل تطبيق المحامي الذكي لتفعيل المسار الجديد فوراً."
         ),
     }
+
+
+def load_or_create_jwt_secret(data_dir: Path) -> str:
+    """Persist a local 256-bit JWT signing secret inside data_dir so LAN sessions survive host restarts."""
+    import secrets  # noqa: PLC0415
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+    secret_file = data_dir / ".jwt_secret"
+    if secret_file.is_file():
+        existing = secret_file.read_text(encoding="utf-8").strip()
+        if len(existing) >= 32:
+            return existing
+    token = secrets.token_hex(32)
+    secret_file.write_text(token, encoding="utf-8")
+    try:
+        os.chmod(secret_file, 0o600)
+    except OSError:
+        pass
+    return token
+
+
+def ensure_local_tls_cert(data_dir: Path, lan_ips: list[str] | None = None) -> tuple[Path, Path]:
+    """Generate a local self-signed TLS cert/key for optional Office LAN HTTPS mode."""
+    from datetime import timedelta  # noqa: PLC0415
+    import ipaddress  # noqa: PLC0415
+    from cryptography import x509  # noqa: PLC0415
+    from cryptography.hazmat.primitives import hashes, serialization  # noqa: PLC0415
+    from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: PLC0415
+    from cryptography.x509.oid import NameOID  # noqa: PLC0415
+
+    cert_file = data_dir / "lan_cert.pem"
+    key_file = data_dir / "lan_key.pem"
+    if cert_file.is_file() and key_file.is_file():
+        return cert_file, key_file
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = issuer = x509.Name([
+        x509.NameAttribute(NameOID.COMMON_NAME, "SMART-LAWYER Local Office Host"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "SMART LAWYER Offline-First"),
+    ])
+    san_entries: list[x509.GeneralName] = [
+        x509.DNSName("localhost"),
+        x509.IPAddress(ipaddress.ip_address("127.0.0.1")),
+    ]
+    for ip_str in (lan_ips or []):
+        try:
+            san_entries.append(x509.IPAddress(ipaddress.ip_address(ip_str)))
+        except ValueError:
+            pass
+
+    now = datetime.now(timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=1825))
+        .add_extension(x509.SubjectAlternativeName(san_entries), critical=False)
+        .sign(key, hashes.SHA256())
+    )
+    key_file.write_bytes(
+        key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.TraditionalOpenSSL,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+    )
+    cert_file.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    try:
+        os.chmod(key_file, 0o600)
+    except OSError:
+        pass
+    return cert_file, key_file

@@ -224,6 +224,15 @@ def update_case(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="ليس لديك صلاحية تعديل هذه القضية.")
 
     data = payload.model_dump(exclude_unset=True)
+    expected_ts = data.pop("expected_updated_at", None)
+    if expected_ts is not None and case.updated_at is not None:
+        cur = case.updated_at.replace(tzinfo=None)
+        exp = expected_ts.replace(tzinfo=None)
+        if abs((cur - exp).total_seconds()) > 1.0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="تم تعديل هذه القضية من جهاز آخر قبل حفظك. حدّث الصفحة لعرض أحدث البيانات ثم أعد الحفظ.",
+            )
     if "parties" in data and data["parties"] is not None:
         case.parties_json = json.dumps(data.pop("parties"), ensure_ascii=False)
     for k, v in data.items():

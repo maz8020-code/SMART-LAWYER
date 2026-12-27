@@ -51,6 +51,7 @@ class CaseCreateRequest(BaseModel):
 
 
 class CaseUpdateRequest(BaseModel):
+    expected_updated_at: datetime | None = None
     title: str | None = None
     court_case_number: str | None = None
     court_name: str | None = None

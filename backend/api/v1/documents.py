@@ -208,6 +208,27 @@ def view_or_download_document(
     p = resolve_vault_file(doc.immutable_vault_path)
     if not p.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="الملف الأصلي غير موجود في الخزينة.")
+    if doc.sha256_hash:
+        actual_hash = compute_file_sha256(p)
+        if actual_hash != doc.sha256_hash:
+            record_audit_event(
+                db,
+                actor_user_id=user.id,
+                actor_username=user.username,
+                action_type="TAMPER_DETECTED",
+                target_entity="document",
+                target_id=doc.id,
+                details={
+                    "filename": doc.original_filename,
+                    "expected_sha256": doc.sha256_hash,
+                    "actual_sha256": actual_hash,
+                },
+            )
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="تحذير أمني: تم رصد تلاعب أو تلف في الملف الأصلي داخل الخزنة (بصمة SHA-256 غير مطابقة). تم حظر فتح الملف وتسجيل الحادثة.",
+            )
     return FileResponse(
         path=str(p),
         media_type=doc.mime_type,

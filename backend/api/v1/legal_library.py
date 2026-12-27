@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from backend.core.database import get_db
-from backend.document_processing.vault import resolve_vault_file, store_immutable_original
+from backend.document_processing.vault import compute_file_sha256, resolve_vault_file, store_immutable_original
 from backend.models.core import User, UserSession
 from backend.models.legal_ai import LegalArticle, LegalLibraryDocument
 from backend.ocr_engine.pipeline import OCR_WARNING_AR, run_local_ocr_or_extract
@@ -422,6 +422,27 @@ def download_or_view_legal_library_document(
     file_path = resolve_vault_file(doc.immutable_vault_path)
     if not file_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="الملف الأصلي غير موجود في الخزينة.")
+    if doc.sha256_hash:
+        actual_hash = compute_file_sha256(file_path)
+        if actual_hash != doc.sha256_hash:
+            record_audit_event(
+                db,
+                actor_user_id=user.id,
+                actor_username=user.username,
+                action_type="TAMPER_DETECTED",
+                target_entity="legal_library_document",
+                target_id=doc.id,
+                details={
+                    "filename": doc.original_filename,
+                    "expected_sha256": doc.sha256_hash,
+                    "actual_sha256": actual_hash,
+                },
+            )
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="تحذير أمني: تم رصد تلاعب أو تلف في ملف القانون داخل الخزنة (بصمة SHA-256 غير مطابقة). تم حظر الفتح وتسجيل الحادثة.",
+            )
     disposition = "attachment" if download else "inline"
     return FileResponse(
         path=str(file_path),

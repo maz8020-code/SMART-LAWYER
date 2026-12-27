@@ -7,7 +7,7 @@ from backend.core.database import get_db
 from backend.models.core import User, UserSession
 from backend.models.office import Case, Client, ContractOrPOA, CourtSession, StaffProfile, Task
 from backend.schemas.office import ContractCreateRequest, StaffProfileUpsertRequest
-from backend.security.rbac import get_current_user, require_permission
+from backend.security.rbac import assert_case_access, get_allowed_case_ids, get_current_user, require_permission
 from backend.services.audit_service import record_audit_event
 
 router = APIRouter(tags=["Contracts, POAs & Office Team (Non-Financial)"])
@@ -51,6 +51,8 @@ def create_contract_or_poa(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="ليس لديك صلاحية تسجيل العقود أو الوكالات.")
     if not db.execute(select(Client).where(Client.id == payload.client_id)).scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="الموكل غير موجود.")
+    if payload.case_id:
+        assert_case_access(db, user, payload.case_id, "edit")
 
     rec = ContractOrPOA(
         client_id=payload.client_id,
@@ -92,8 +94,14 @@ def list_contracts_or_poas(
     current: tuple[User, UserSession] = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _user, _ = current
+    user, _ = current
     stmt = select(ContractOrPOA).order_by(ContractOrPOA.created_at.desc())
+    allowed_cases = get_allowed_case_ids(db, user)
+    if allowed_cases is not None:
+        if allowed_cases:
+            stmt = stmt.where(or_(ContractOrPOA.case_id.is_(None), ContractOrPOA.case_id.in_(allowed_cases)))
+        else:
+            stmt = stmt.where(ContractOrPOA.case_id.is_(None))
     if client_id:
         stmt = stmt.where(ContractOrPOA.client_id == client_id)
     if record_type:

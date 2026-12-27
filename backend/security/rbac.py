@@ -264,3 +264,43 @@ def check_case_access(db: Session, user: User, case_id: str, action: str = "view
         "delete_document": acl.can_delete_documents,
     }
     return bool(action_map.get(action, False))
+
+
+def get_allowed_case_ids(db: Session, user: User) -> set[str] | None:
+    """Return None if user has unrestricted access to all cases, else the set of permitted case_ids."""
+    perms = get_user_permission_codes(user)
+    if "cases:access_all" in perms:
+        return None
+    from backend.models.office import Case  # noqa: PLC0415
+
+    acl_ids = set(
+        db.execute(
+            select(UserCaseAccess.case_id).where(
+                UserCaseAccess.user_id == user.id,
+                UserCaseAccess.can_view.is_(True),
+            )
+        ).scalars().all()
+    )
+    lead_ids = set(
+        db.execute(select(Case.id).where(Case.lead_lawyer_id == user.id)).scalars().all()
+    )
+    return acl_ids | lead_ids
+
+
+def assert_case_access(db: Session, user: User, case_id: str, action: str = "view") -> None:
+    """Enforce Case-Level ACL across all case-linked endpoints to prevent IDOR."""
+    from backend.models.office import Case  # noqa: PLC0415
+
+    if action != "view" and user.role.code == "read_only":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="حساب القراءة فقط غير مصرح له بإجراء أي تعديل أو إضافة.",
+        )
+    case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
+    if case and case.lead_lawyer_id == user.id:
+        return
+    if not check_case_access(db, user, case_id, action):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ليس لديك صلاحية الوصول إلى هذه القضية أو بياناتها المرتبطة.",
+        )

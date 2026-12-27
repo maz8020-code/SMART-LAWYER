@@ -19,6 +19,21 @@ def _normalize_text(value: str) -> str:
     return s
 
 
+_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def _normalize_phone(value: str | None) -> str | None:
+    if not value:
+        return None
+    s = value.translate(_ARABIC_DIGITS)
+    digits = re.sub(r"\D+", "", s)
+    if digits.startswith("00967"):
+        digits = digits[5:]
+    elif digits.startswith("967") and len(digits) >= 11:
+        digits = digits[3:]
+    return digits or None
+
+
 def _serialize_client(c: Client) -> dict:
     return {
         "id": c.id,
@@ -91,16 +106,17 @@ def create_client(
                 detail=f"يوجد موكل مسجل مسبقاً بنفس رقم الهوية أو الجواز ({dup_id.full_name}).",
             )
 
-    # Prevent accidental duplicate by normalized name + phone
-    if phone:
-        dup_np = db.execute(
-            select(Client).where(Client.normalized_name == norm_name, Client.phone == phone)
-        ).scalar_one_or_none()
-        if dup_np:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"يوجد سجل مطابق للموكل بالاسم ورقم الهاتف ({dup_np.full_name}).",
-            )
+    # Prevent accidental duplicate by normalized name + normalized phone (or exact normalized phone)
+    norm_phone = _normalize_phone(phone)
+    if norm_phone:
+        candidates = db.execute(select(Client).where(Client.phone.is_not(None))).scalars().all()
+        for cand in candidates:
+            if _normalize_phone(cand.phone) == norm_phone:
+                if cand.normalized_name == norm_name or len(norm_phone) >= 8:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"يوجد سجل مطابق للموكل بنفس رقم الهاتف ({cand.full_name}).",
+                    )
 
     client = Client(
         full_name=payload.full_name.strip(),

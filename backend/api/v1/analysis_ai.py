@@ -18,7 +18,7 @@ from backend.models.core import User, UserSession
 from backend.models.documents import Document
 from backend.models.legal_ai import AIAnalysisRun, EvidenceItem, LegalArticle, LegalDraft, RecordedStatement, Witness
 from backend.models.office import Case
-from backend.security.rbac import get_current_user, require_permission
+from backend.security.rbac import assert_case_access, get_current_user, require_permission
 from backend.services.audit_service import record_audit_event
 
 router = APIRouter(tags=["Legal Analysis, CASE LAB, MULTI-AI & Legal Drafting"])
@@ -194,6 +194,7 @@ def run_case_lab(
 ):
     """CASE LAB: Defense vs Prosecution perspective grounded strictly in case records (Section 21)."""
     user, _ = current
+    assert_case_access(db, user, case_id, "view")
     case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
     if not case:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="القضية غير موجودة.")
@@ -321,6 +322,7 @@ def create_legal_draft(
     db: Session = Depends(get_db),
 ):
     user, _ = current
+    assert_case_access(db, user, payload.case_id, "edit")
     warnings = []
     if payload.cited_article_ids:
         arts = db.execute(select(LegalArticle).where(LegalArticle.id.in_(payload.cited_article_ids))).scalars().all()

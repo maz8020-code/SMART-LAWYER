@@ -96,6 +96,18 @@ export function App() {
     window.addEventListener("contextmenu", blockEvent, true);
     window.addEventListener("copy", blockEvent, true);
     window.addEventListener("blur", onBlur);
+    const observer = new MutationObserver(() => {
+      const wm = document.querySelector(".ro-watermark") as HTMLElement | null;
+      if (!wm) {
+        setPrivacyShield(true);
+        return;
+      }
+      const cs = window.getComputedStyle(wm);
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) < 0.05) {
+        setPrivacyShield(true);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVis);
 
@@ -105,6 +117,7 @@ export function App() {
       window.removeEventListener("keyup", blockKey, true);
       window.removeEventListener("contextmenu", blockEvent, true);
       window.removeEventListener("copy", blockEvent, true);
+      observer.disconnect();
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVis);
@@ -309,7 +322,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.5.2)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.6.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -366,7 +379,7 @@ export function App() {
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.5.2</span>
+          <span className="brand-badge">SMART LAWYER v1.6.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (

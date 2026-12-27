@@ -10,7 +10,7 @@ from backend.models.core import User, UserSession
 from backend.models.documents import Document
 from backend.models.legal_ai import CustodyTransfer, EvidenceItem, RecordedStatement, Witness
 from backend.models.office import Case, CourtSession, Task
-from backend.security.rbac import get_current_user
+from backend.security.rbac import assert_case_access, get_current_user
 from backend.services.audit_service import record_audit_event
 
 router = APIRouter(tags=["Evidence, Chain of Custody, Witnesses & Timeline"])
@@ -65,6 +65,7 @@ def register_evidence(
     db: Session = Depends(get_db),
 ):
     user, _ = current
+    assert_case_access(db, user, payload.case_id, "edit")
     sha256_val = None
     if payload.document_id:
         doc = db.execute(select(Document).where(Document.id == payload.document_id)).scalar_one_or_none()
@@ -150,6 +151,7 @@ def create_witness(
     db: Session = Depends(get_db),
 ):
     user, _ = current
+    assert_case_access(db, user, payload.case_id, "edit")
     w = Witness(
         case_id=payload.case_id,
         full_name=payload.full_name.strip(),
@@ -193,7 +195,8 @@ def build_case_timeline(
     db: Session = Depends(get_db),
 ):
     """Automatic Case Timeline with source attribution & conflicting-date alerts (Section 19)."""
-    _user, _ = current
+    user, _ = current
+    assert_case_access(db, user, case_id, "view")
     case = db.execute(select(Case).where(Case.id == case_id)).scalar_one_or_none()
     if not case:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="القضية غير موجودة.")
