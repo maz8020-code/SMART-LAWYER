@@ -328,7 +328,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.8.0)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.8.1)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -348,12 +348,15 @@ export function App() {
     { id: "clients", label: "الموكلون", show: hasPerm("cases:read") || hasPerm("clients:read") || user.role_code !== "system_admin" },
     { id: "cases", label: "القضايا", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
     { id: "sessions", label: "الجلسات والمهام", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
+    { id: "calendar", label: "تقويم الجلسات والتنبيهات", show: true },
+    { id: "templates", label: "قوالب المذكرات وملف القضية", show: true },
     { id: "contracts", label: "العقود والتوكيلات", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
     { id: "documents", label: "الأرشفة الذكية وOCR", show: hasPerm("documents:read") || user.role_code !== "system_admin" },
     { id: "library", label: "المكتبة القانونية اليمنية", show: true },
     { id: "analysis", label: "CASE LAB وMULTI-AI", show: user.role_code !== "system_admin" && user.role_code !== "read_only" },
     { id: "search", label: "البحث الموحّد والتقارير", show: true },
     { id: "backups", label: "النسخ الاحتياطي المشفّر", show: hasPerm("backup:manage") },
+    { id: "settings", label: "هوية المكتب وHTTPS والنسخ التلقائي", show: user.role_code === "system_admin" || user.role_code === "office_manager" || hasPerm("backup:manage") },
     { id: "users", label: "إدارة المستخدمين والصلاحيات", show: hasPerm("users:read") },
     { id: "audit", label: "سجل التدقيق والأمان", show: hasPerm("audit:read") },
   ];
@@ -385,7 +388,7 @@ export function App() {
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.8.0</span>
+          <span className="brand-badge">SMART LAWYER v1.8.1</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -511,12 +514,15 @@ export function App() {
         {tab === "clients" && <ClientsPage token={token} readOnly={isReadOnly} />}
         {tab === "cases" && <CasesPage token={token} user={user} readOnly={isReadOnly} />}
         {tab === "sessions" && <SessionsTasksPage token={token} readOnly={isReadOnly} />}
+        {tab === "calendar" && <CourtCalendarPage token={token} user={user} />}
+        {tab === "templates" && <LegalTemplatesPage token={token} user={user} />}
         {tab === "contracts" && <ContractsPage token={token} readOnly={isReadOnly} />}
         {tab === "documents" && <DocumentsPage token={token} readOnly={isReadOnly} />}
         {tab === "library" && <LegalLibraryPage token={token} readOnly={isReadOnly} />}
         {tab === "analysis" && <AnalysisAiPage token={token} />}
         {tab === "search" && <SearchReportsPage token={token} readOnly={isReadOnly} />}
         {tab === "backups" && <BackupsPage token={token} />}
+        {tab === "settings" && <FirmSettingsPage token={token} user={user} />}
 
         {tab === "users" && (
           <div>
