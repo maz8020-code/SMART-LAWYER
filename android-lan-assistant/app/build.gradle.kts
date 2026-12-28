@@ -11,8 +11,8 @@ android {
         applicationId = "com.smartlawyer.lan"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.8.0"
+        versionCode = 3
+        versionName = "1.8.2"
     }
 
     buildTypes {
@@ -61,6 +61,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    // Offline QR code scanner for zero-typing LAN server pairing
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     testImplementation("junit:junit:4.13.2")
 }

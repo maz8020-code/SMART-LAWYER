@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import com.smartlawyer.lan.model.*
 import com.smartlawyer.lan.network.SmartLawyerApiClient
 import kotlinx.coroutines.launch
@@ -70,6 +72,31 @@ fun SmartLawyerLanRoot(onReadOnlyModeChanged: (Boolean) -> Unit) {
                 surface = Color.White,
             )
         ) {
+            fun connectToServer(targetUrl: String, fromQr: Boolean = false) {
+                scope.launch {
+                    loading = true; errorMsg = null; statusMsg = null
+                    try {
+                        val cli = SmartLawyerApiClient(targetUrl)
+                        serverUrl = cli.baseUrl
+                        val ok = cli.checkHealth()
+                        if (ok) {
+                            prefs.edit().putString("server_url", cli.baseUrl).apply()
+                            statusMsg = if (fromQr) {
+                                "✓ تم قراءة QR والاتصال تلقائياً بخادم المكتب (${cli.baseUrl})"
+                            } else {
+                                "✓ تم الاتصال بنجاح بخادم المكتب المحلي (${cli.baseUrl})"
+                            }
+                        } else {
+                            errorMsg = "تم التقاط الرابط (${cli.baseUrl}) لكن الخادم لا يستجيب. تأكد من الاتصال بنفس شبكة الواي فاي."
+                        }
+                    } catch (e: Exception) {
+                        errorMsg = e.message ?: "تعذر الاتصال بالخادم المحلي."
+                    } finally {
+                        loading = false
+                    }
+                }
+            }
+
             if (token == null || currentUser == null || apiClient == null) {
                 LoginLanScreen(
                     serverUrl = serverUrl,
@@ -81,26 +108,8 @@ fun SmartLawyerLanRoot(onReadOnlyModeChanged: (Boolean) -> Unit) {
                     loading = loading,
                     statusMsg = statusMsg,
                     errorMsg = errorMsg,
-                    onTestConnection = {
-                        scope.launch {
-                            loading = true; errorMsg = null; statusMsg = null
-                            try {
-                                val cli = SmartLawyerApiClient(serverUrl)
-                                val ok = cli.checkHealth()
-                                if (ok) {
-                                    prefs.edit().putString("server_url", cli.baseUrl).apply()
-                                    serverUrl = cli.baseUrl
-                                    statusMsg = "✓ تم الاتصال بنجاح بخادم المكتب المحلي (${cli.baseUrl})"
-                                } else {
-                                    errorMsg = "الخادم المحلي لا يستجيب. تأكد من تشغيل البرنامج على كمبيوتر المكتب."
-                                }
-                            } catch (e: Exception) {
-                                errorMsg = e.message ?: "تعذر الاتصال بالخادم المحلي."
-                            } finally {
-                                loading = false
-                            }
-                        }
-                    },
+                    onQrScanned = { scannedUrl -> connectToServer(scannedUrl, fromQr = true) },
+                    onTestConnection = { connectToServer(serverUrl, fromQr = false) },
                     onLogin = {
                         scope.launch {
                             loading = true; errorMsg = null; statusMsg = null
@@ -151,9 +160,17 @@ private fun LoginLanScreen(
     loading: Boolean,
     statusMsg: String?,
     errorMsg: String?,
+    onQrScanned: (String) -> Unit,
     onTestConnection: () -> Unit,
     onLogin: () -> Unit,
 ) {
+    val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val scanned = result.contents?.trim()
+        if (!scanned.isNullOrBlank()) {
+            onQrScanned(scanned)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -182,6 +199,25 @@ private fun LoginLanScreen(
                 }
                 if (errorMsg != null) {
                     Text(errorMsg, color = Color(0xFFB91C1C), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+
+                Button(
+                    onClick = {
+                        val opts = ScanOptions().apply {
+                            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                            setPrompt("وجّه الكاميرا نحو رمز QR الظاهر على شاشة كمبيوتر المكتب")
+                            setBeepEnabled(true)
+                            setOrientationLocked(false)
+                        }
+                        qrLauncher.launch(opts)
+                    },
+                    enabled = !loading,
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldOk),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("مسح رمز QR للربط التلقائي", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedTextField(

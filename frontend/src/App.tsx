@@ -3,6 +3,7 @@ import { api } from "./services/api";
 import { CasesPage, ClientsPage, ContractsPage, SessionsTasksPage } from "./pages/OfficeModules";
 import { AnalysisAiPage, BackupsPage, DocumentsPage, LegalLibraryPage, SearchReportsPage } from "./pages/LegalAiModules";
 import { CourtCalendarPage, FirmSettingsPage, LegalTemplatesPage } from "./pages/V18Modules";
+import { LanQrCode } from "./components/LanQrCode";
 import type { AuditEntry, CaseAclGrant, StorageInfo, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
 
 type Tab =
@@ -328,7 +329,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.8.1)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.8.2)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -388,7 +389,7 @@ export function App() {
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.8.1</span>
+          <span className="brand-badge">SMART LAWYER v1.8.2</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -462,19 +463,40 @@ export function App() {
                 <p style={{ margin: "0 0 8px", fontSize: 13.5, color: "#475569" }}>{netInfo.note_ar}</p>
                 {netInfo.lan_urls.length > 0 ? (
                   netInfo.lan_urls.map((u) => (
-                    <div key={u} className="lan-url-box">
-                      <span className="mono" style={{ fontSize: 15, fontWeight: 700, color: "#1a365d" }}>{u}</span>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(u).catch(() => {});
-                          setCopiedUrl(u);
-                          setTimeout(() => setCopiedUrl(null), 2500);
-                        }}
-                      >
-                        {copiedUrl === u ? "✓ تم النسخ" : "نسخ الرابط"}
-                      </button>
+                    <div
+                      key={u}
+                      className="lan-url-box"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 16,
+                        flexWrap: "wrap",
+                        padding: 12,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                        <LanQrCode value={u} size={140} />
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          <span className="mono" style={{ fontSize: 16, fontWeight: 700, color: "#1a365d" }}>{u}</span>
+                          <span style={{ fontSize: 13, color: "#047857", fontWeight: 600 }}>
+                            امسح رمز QR من تطبيق «المحامي الذكي» أو كاميرا هاتفك للاتصال التلقائي فوراً بدون إدخال يدوي.
+                          </span>
+                          <div>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(u).catch(() => {});
+                                setCopiedUrl(u);
+                                setTimeout(() => setCopiedUrl(null), 2500);
+                              }}
+                            >
+                              {copiedUrl === u ? "✓ تم النسخ" : "نسخ الرابط"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   ))
                 ) : (
