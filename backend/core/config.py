@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "SMART LAWYER – المحامي الذكي"
-    app_version: str = "2.0.0"
+    app_version: str = "2.1.0"
     env: str = "development"
     offline_only: bool = True
 

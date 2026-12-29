@@ -6,6 +6,7 @@ import { CourtCalendarPage, FirmSettingsPage, LegalTemplatesPage } from "./pages
 import { LanQrCode } from "./components/LanQrCode";
 import { DeadlinesAndTimelinePage, ProductivityReportsPage, ToolkitAndCustomTemplatesPage } from "./pages/V19Modules";
 import { ConflictAndReadinessPage, FinanceManagementPage, OperationsRoomPage } from "./pages/V20Modules";
+import { V21EnhancementsPage } from "./pages/V21Modules";
 import type { AuditEntry, CaseAclGrant, StorageInfo, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
 
 type Tab =
@@ -21,6 +22,7 @@ type Tab =
   | "ops_room"
   | "conflicts"
   | "finance"
+  | "ops_v21"
   | "settings"
   | "contracts"
   | "documents"
@@ -349,7 +351,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v2.0.0)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v2.1.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -377,6 +379,7 @@ export function App() {
     { id: "ops_room", label: "غرفة العمليات والموجز الصباحي", show: true },
     { id: "conflicts", label: "تعارض المصالح وجاهزية القضية", show: true },
     { id: "finance", label: "النظام المالي والشراكة", show: user.role_code === "system_admin" || user.role_code === "office_manager" || user.role_code === "accountant" },
+    { id: "ops_v21", label: "إضافات v2.1: التنبيهات والسندات والسلة", show: user.role_code !== "read_only" },
     { id: "contracts", label: "العقود والتوكيلات", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
     { id: "documents", label: "الأرشفة الذكية وOCR", show: hasPerm("documents:read") || user.role_code !== "system_admin" },
     { id: "library", label: "المكتبة القانونية اليمنية", show: true },
@@ -572,6 +575,7 @@ export function App() {
         {tab === "ops_room" && <OperationsRoomPage token={token} user={user} />}
         {tab === "conflicts" && <ConflictAndReadinessPage token={token} user={user} />}
         {tab === "finance" && <FinanceManagementPage token={token} user={user} />}
+        {tab === "ops_v21" && <V21EnhancementsPage token={token} user={user} />}
         {tab === "contracts" && <ContractsPage token={token} readOnly={isReadOnly} />}
         {tab === "documents" && <DocumentsPage token={token} readOnly={isReadOnly} />}
         {tab === "library" && <LegalLibraryPage token={token} readOnly={isReadOnly} />}
