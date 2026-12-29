@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -27,7 +27,10 @@ from backend.services.finance_v20_service import (
 from backend.services.firm_settings_service import load_firm_settings
 from backend.services.pdf_dossier_service import _resolve_arabic_font, ar
 
-ADEN_TZ = ZoneInfo("Asia/Aden")
+try:
+    ADEN_TZ = ZoneInfo("Asia/Aden")
+except Exception:
+    ADEN_TZ = timezone(timedelta(hours=3))
 
 ENTRY_LABELS_AR = {
     "FEE_AGREEMENT": "اتفاق أتعاب",

@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
@@ -45,7 +45,10 @@ from backend.services.v21_ops_service import (
 )
 
 router = APIRouter(prefix="/v21", tags=["SMART LAWYER 2.1 Enhancements"])
-ADEN_TZ = ZoneInfo("Asia/Aden")
+try:
+    ADEN_TZ = ZoneInfo("Asia/Aden")
+except Exception:
+    ADEN_TZ = timezone(timedelta(hours=3))
 
 
 def _aden_today() -> date:
