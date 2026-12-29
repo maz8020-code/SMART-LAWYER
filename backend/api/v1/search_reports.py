@@ -10,6 +10,7 @@ from backend.models.documents import Document
 from backend.models.legal_ai import EvidenceItem, LegalArticle, RecordedStatement, Witness
 from backend.models.office import Case, Client, ContractOrPOA, Task
 from backend.security.rbac import get_current_user, require_permission
+from backend.services.arabic_search_service import arabic_matches
 
 router = APIRouter(tags=["Unified Search & Exportable Reports"])
 
@@ -25,25 +26,23 @@ def unified_search(
     like_q = f"%{q.strip()}%"
     allowed_case_ids = _authorized_case_ids(db, user)
 
-    # 1. Cases (ACL-scoped)
-    c_stmt = select(Case).where(
-        or_(Case.title.ilike(like_q), Case.case_number.ilike(like_q), Case.court_name.ilike(like_q), Case.opponent_name.ilike(like_q))
-    )
+    # 1. Cases (ACL-scoped + Arabic fuzzy normalization)
+    c_stmt = select(Case)
     if allowed_case_ids is not None:
         c_stmt = c_stmt.where(Case.id.in_(allowed_case_ids)) if allowed_case_ids else c_stmt.where(False)
     cases = [
         {"id": c.id, "title": f"{c.case_number} – {c.title}", "status": c.status, "open_route": f"/cases/{c.id}"}
-        for c in db.execute(c_stmt.limit(20)).scalars().all()
-    ]
+        for c in db.execute(c_stmt.limit(200)).scalars().all()
+        if arabic_matches(q, c.title, c.case_number, c.court_name, c.opponent_name)
+    ][:20]
 
     # 2. Clients (restricted from legal_researcher)
     clients = []
     if user.role.code != "legal_researcher":
-        cl_rows = db.execute(
-            select(Client).where(
-                or_(Client.full_name.ilike(like_q), Client.national_id_or_passport.ilike(like_q), Client.phone.ilike(like_q))
-            ).limit(20)
-        ).scalars().all()
+        cl_rows = [
+            cl for cl in db.execute(select(Client).limit(300)).scalars().all()
+            if arabic_matches(q, cl.full_name, cl.national_id_or_passport, cl.phone)
+        ][:20]
         clients = [{"id": cl.id, "title": cl.full_name, "type": cl.client_type, "open_route": f"/clients/{cl.id}"} for cl in cl_rows]
 
     # 3. Documents (ACL-scoped when tied to case)

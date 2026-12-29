@@ -20,6 +20,8 @@ from backend.api.v1 import (
     documents,
     evidence_witnesses,
     firm_settings,
+    v19_features,
+    v20_core,
     legal_library,
     legal_templates,
     search_reports,
@@ -158,7 +160,7 @@ def create_app() -> FastAPI:
         sessions_tasks.router, contracts_team.router, documents.router,
         devices.router, legal_library.router, evidence_witnesses.router,
         analysis_ai.router, search_reports.router, backups.router,
-        storage.router, calendar_alerts.router, legal_templates.router, firm_settings.router,
+        storage.router, calendar_alerts.router, legal_templates.router, firm_settings.router, v19_features.router, v20_core.router,
         audit.router, dashboard.router,
     ):
         app.include_router(r, prefix="/api/v1")

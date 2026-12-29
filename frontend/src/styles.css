@@ -381,3 +381,9 @@ body.read-only-protected {
     padding: 80px 24px;
   }
 }
+
+.sl-dark .main-content { background: #0f172a; color: #e2e8f0; }
+.sl-dark .card, .sl-dark .kpi-card { background: #1e293b; color: #f1f5f9; border-color: #334155; }
+.sl-dark table th { background: #0f172a; color: #cbd5e1; }
+.sl-dark table td { border-color: #334155; color: #e2e8f0; }
+.sl-dark input, .sl-dark select, .sl-dark textarea { background: #0f172a; color: #f8fafc; border-color: #475569; }

@@ -11,8 +11,8 @@ android {
         applicationId = "com.smartlawyer.lan"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.8.2"
+        versionCode = 4
+        versionName = "1.9.0"
     }
 
     buildTypes {

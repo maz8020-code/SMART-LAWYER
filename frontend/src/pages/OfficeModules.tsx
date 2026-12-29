@@ -15,6 +15,14 @@ const CASE_STATUSES: Array<[string, string]> = [
   ["ARCHIVED", "مؤرشفة"],
 ];
 
+function getAdenTodayIso(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Aden" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
 export function ClientsPage({ token, readOnly = false }: { token: string; readOnly?: boolean }) {
   const [items, setItems] = useState<ClientItem[]>([]);
   const [q, setQ] = useState("");
@@ -213,11 +221,14 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [caseId, setCaseId] = useState("");
-  const [sessionDate, setSessionDate] = useState("2026-12-28");
+  const [sessionCaseId, setSessionCaseId] = useState("");
+  const [taskCaseId, setTaskCaseId] = useState("");
+  const [taskPriority, setTaskPriority] = useState("NORMAL");
+  const [sessionDate, setSessionDate] = useState("");
   const [courtName, setCourtName] = useState("");
   const [purpose, setPurpose] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
-  const [taskDue, setTaskDue] = useState("2026-12-30");
+  const [taskDue, setTaskDue] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -225,7 +236,7 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
     try {
       const [cs, cal] = await Promise.all([api.listCases(token), api.listCalendar(token)]);
       setCases(cs); setSessions(cal.sessions || []); setTasks(cal.tasks || []);
-      if (!caseId && cs.length > 0) setCaseId(cs[0].id);
+      // v2.0: Never auto-select first case without explicit user choice
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -235,7 +246,9 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
   const addSession = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null); setMsg(null);
     try {
-      await api.createSession(token, { case_id: caseId, session_date: sessionDate, court_name: courtName || "المحكمة المختصة", purpose });
+      if (!sessionCaseId) { setErr("يرجى اختيار القضية للجلسة يدوياً."); return; }
+      if (!sessionDate) { setErr("يرجى تحديد تاريخ الجلسة."); return; }
+      await api.createSession(token, { case_id: sessionCaseId, session_date: sessionDate, court_name: courtName || "المحكمة المختصة", purpose });
       setPurpose(""); setMsg("تم تسجيل الجلسة وتحديث جدول القضية."); await load();
     } catch (e) { setErr((e as Error).message); }
   };
@@ -243,7 +256,8 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
   const addTask = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null); setMsg(null);
     try {
-      await api.createTask(token, { case_id: caseId || null, title: taskTitle, due_date: taskDue, priority: "HIGH" });
+      if (!taskDue) { setErr("يرجى تحديد تاريخ استحقاق المهمة."); return; }
+      await api.createTask(token, { case_id: taskCaseId || null, title: taskTitle, due_date: taskDue, priority: taskPriority });
       setTaskTitle(""); setMsg("تمت إضافة المهمة القانونية."); await load();
     } catch (e) { setErr((e as Error).message); }
   };
@@ -258,12 +272,12 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
         <h2>إضافة جلسة محكمة</h2>
         <form onSubmit={addSession} className="form-grid" autoComplete="off">
           <label className="field-label">القضية
-            <select value={caseId} onChange={(e) => setCaseId(e.target.value)} required>
+            <select value={sessionCaseId} onChange={(e) => setSessionCaseId(e.target.value)} required>
               <option value="">— اختر قضية —</option>
               {cases.map((c) => <option key={c.id} value={c.id}>{c.case_number} – {c.title}</option>)}
             </select>
           </label>
-          <label className="field-label">تاريخ الجلسة<input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} required /></label>
+          <label className="field-label">تاريخ الجلسة ({getAdenTodayIso()})<input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} required /></label>
           <label className="field-label">المحكمة<input value={courtName} onChange={(e) => setCourtName(e.target.value)} required /></label>
           <label className="field-label">الغرض / المطلوب<input value={purpose} onChange={(e) => setPurpose(e.target.value)} /></label>
           <button className="btn btn-primary" type="submit">حفظ الجلسة</button>
@@ -274,6 +288,21 @@ export function SessionsTasksPage({ token, readOnly = false }: { token: string; 
       <div className="card">
         <h2>إضافة مهمة قانونية</h2>
         <form onSubmit={addTask} className="form-grid" autoComplete="off">
+          <label className="field-label">القضية (اختياري ومستقل)
+            <select value={taskCaseId} onChange={(e) => setTaskCaseId(e.target.value)}>
+              <option value="">— مهمة عامة غير مرتبطة بقضية —</option>
+              {cases.map((c) => <option key={c.id} value={c.id}>{c.case_number} – {c.title}</option>)}
+            </select>
+          </label>
+          <label className="field-label">درجة الأولوية
+            <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
+              <option value="NORMAL">عادية</option>
+              <option value="MEDIUM">متوسطة</option>
+              <option value="HIGH">عالية</option>
+              <option value="URGENT">عاجلة</option>
+              <option value="CRITICAL">حرجة</option>
+            </select>
+          </label>
           <label className="field-label">عنوان المهمة<input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} required /></label>
           <label className="field-label">تاريخ الاستحقاق<input type="date" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} /></label>
           <button className="btn btn-accent" type="submit">إضافة المهمة</button>
@@ -316,7 +345,7 @@ export function ContractsPage({ token, readOnly = false }: { token: string; read
   const [clientId, setClientId] = useState("");
   const [title, setTitle] = useState("");
   const [contractType, setContractType] = useState("POA");
-  const [expiryDate, setExpiryDate] = useState("2027-06-30");
+  const [expiryDate, setExpiryDate] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 

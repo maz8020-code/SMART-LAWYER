@@ -4,6 +4,8 @@ import { CasesPage, ClientsPage, ContractsPage, SessionsTasksPage } from "./page
 import { AnalysisAiPage, BackupsPage, DocumentsPage, LegalLibraryPage, SearchReportsPage } from "./pages/LegalAiModules";
 import { CourtCalendarPage, FirmSettingsPage, LegalTemplatesPage } from "./pages/V18Modules";
 import { LanQrCode } from "./components/LanQrCode";
+import { DeadlinesAndTimelinePage, ProductivityReportsPage, ToolkitAndCustomTemplatesPage } from "./pages/V19Modules";
+import { ConflictAndReadinessPage, FinanceManagementPage, OperationsRoomPage } from "./pages/V20Modules";
 import type { AuditEntry, CaseAclGrant, StorageInfo, CaseCatalogItem, DashboardSummary, RoleItem, UserProfile } from "./types/api";
 
 type Tab =
@@ -13,6 +15,12 @@ type Tab =
   | "sessions"
   | "calendar"
   | "templates"
+  | "deadlines"
+  | "toolkit"
+  | "productivity"
+  | "ops_room"
+  | "conflicts"
+  | "finance"
   | "settings"
   | "contracts"
   | "documents"
@@ -51,6 +59,18 @@ export function App() {
   const [resetPwd, setResetPwd] = useState("");
   const [userNotice, setUserNotice] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("sl_dark") === "1");
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState("");
+  const [quickHits, setQuickHits] = useState<any>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setQuickSearchOpen((v) => !v); }
+      if (e.key === "Escape") setQuickSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [netInfo, setNetInfo] = useState<{ lan_enabled: boolean; lan_urls: string[]; local_url: string; port: number; note_ar: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
@@ -329,7 +349,7 @@ export function App() {
       <div className="auth-shell">
         <div className="auth-card">
           <h1>SMART LAWYER – المحامي الذكي</h1>
-          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v1.8.2)</p>
+          <p className="auth-sub" style={{ color: "#047857", fontWeight: 600 }}>● وضع التشغيل المحلي الآمن (Offline-First v2.0.0)</p>
           {notice && <div className="alert alert-ok">{notice}</div>}
           {error && <div className="alert alert-err">{error}</div>}
           <form onSubmit={handleLogin} className="form-stack">
@@ -351,6 +371,12 @@ export function App() {
     { id: "sessions", label: "الجلسات والمهام", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
     { id: "calendar", label: "تقويم الجلسات والتنبيهات", show: true },
     { id: "templates", label: "قوالب المذكرات وملف القضية", show: true },
+    { id: "deadlines", label: "مواعيد الطعن والخط الزمني الهجري", show: true },
+    { id: "toolkit", label: "قوالب المكتب وأدوات PDF", show: true },
+    { id: "productivity", label: "تقارير الأداء وجدار الحماية", show: true },
+    { id: "ops_room", label: "غرفة العمليات والموجز الصباحي", show: true },
+    { id: "conflicts", label: "تعارض المصالح وجاهزية القضية", show: true },
+    { id: "finance", label: "النظام المالي والشراكة", show: user.role_code === "system_admin" || user.role_code === "office_manager" || user.role_code === "accountant" },
     { id: "contracts", label: "العقود والتوكيلات", show: hasPerm("cases:read") || user.role_code !== "system_admin" },
     { id: "documents", label: "الأرشفة الذكية وOCR", show: hasPerm("documents:read") || user.role_code !== "system_admin" },
     { id: "library", label: "المكتبة القانونية اليمنية", show: true },
@@ -385,11 +411,11 @@ export function App() {
         <span style={{ fontSize: 12, color: "#cbd5e1" }}>{user.full_name}</span>
       </header>
       <div className={`sidebar-backdrop ${mobileMenuOpen ? "mobile-open" : ""}`} onClick={() => setMobileMenuOpen(false)}></div>
-      <div className="app-layout">
+      <div className={`app-layout ${darkMode ? "sl-dark" : ""}`}>
       <aside className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="brand-box">
           <h2 className="brand-title">المحامي الذكي</h2>
-          <span className="brand-badge">SMART LAWYER v1.8.2</span>
+          <span className="brand-badge">SMART LAWYER v2.0.0</span>
           <div className="user-chip">{user.full_name} — {user.role_name_ar}</div>
         </div>
         {navItems.filter((n) => n.show).map((item) => (
@@ -398,6 +424,8 @@ export function App() {
           </button>
         ))}
         <div className="sidebar-footer">
+          <button className="nav-btn" onClick={() => setQuickSearchOpen(true)}>بحث سريع (Ctrl+K)</button>
+          <button className="nav-btn" onClick={() => { const next = !darkMode; setDarkMode(next); localStorage.setItem("sl_dark", next ? "1" : "0"); }}>{darkMode ? "الوضع النهاري ☀" : "الوضع الليلي ☾"}</button>
           <button className="nav-btn" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>تبديل اللغة ({lang.toUpperCase()})</button>
           <button className="btn btn-danger" onClick={handleLogout}>قفل / تسجيل الخروج</button>
         </div>
@@ -538,6 +566,12 @@ export function App() {
         {tab === "sessions" && <SessionsTasksPage token={token} readOnly={isReadOnly} />}
         {tab === "calendar" && <CourtCalendarPage token={token} user={user} />}
         {tab === "templates" && <LegalTemplatesPage token={token} user={user} />}
+        {tab === "deadlines" && <DeadlinesAndTimelinePage token={token} user={user} />}
+        {tab === "toolkit" && <ToolkitAndCustomTemplatesPage token={token} user={user} />}
+        {tab === "productivity" && <ProductivityReportsPage token={token} />}
+        {tab === "ops_room" && <OperationsRoomPage token={token} user={user} />}
+        {tab === "conflicts" && <ConflictAndReadinessPage token={token} user={user} />}
+        {tab === "finance" && <FinanceManagementPage token={token} user={user} />}
         {tab === "contracts" && <ContractsPage token={token} readOnly={isReadOnly} />}
         {tab === "documents" && <DocumentsPage token={token} readOnly={isReadOnly} />}
         {tab === "library" && <LegalLibraryPage token={token} readOnly={isReadOnly} />}
@@ -799,6 +833,49 @@ export function App() {
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        )}
+        {quickSearchOpen && token && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.55)", zIndex: 9999, display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: "10vh" }} onClick={() => setQuickSearchOpen(false)}>
+            <div style={{ background: "#fff", color: "#0f172a", width: "92%", maxWidth: 560, borderRadius: 14, padding: 18, boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  autoFocus
+                  placeholder="ابحث بالبحث العربي الذكي (يتجاهل الهمزات والتاء المربوطة)..."
+                  value={quickQuery}
+                  onChange={async (e) => {
+                    const v = e.target.value;
+                    setQuickQuery(v);
+                    if (v.trim().length < 2) { setQuickHits(null); return; }
+                    try {
+                      const r = await fetch(`/api/v1/search/unified?q=${encodeURIComponent(v.trim())}`, { headers: { Authorization: `Bearer ${token}` } });
+                      if (r.ok) setQuickHits(await r.json());
+                    } catch {}
+                  }}
+                />
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setQuickSearchOpen(false)}>إغلاق</button>
+              </div>
+              {quickHits && (
+                <div style={{ marginTop: 12, maxHeight: 280, overflowY: "auto", fontSize: 13 }}>
+                  <div style={{ marginBottom: 6, color: "#047857", fontWeight: 700 }}>عدد النتائج: {quickHits.total_hits}</div>
+                  {(quickHits.results?.cases || []).map((c: any) => (
+                    <div key={c.id} style={{ padding: "6px 8px", borderBottom: "1px solid #e2e8f0", cursor: "pointer" }} onClick={() => { setTab("cases"); setQuickSearchOpen(false); }}>
+                      📁 قضية: <strong>{c.title}</strong>
+                    </div>
+                  ))}
+                  {(quickHits.results?.clients || []).map((cl: any) => (
+                    <div key={cl.id} style={{ padding: "6px 8px", borderBottom: "1px solid #e2e8f0", cursor: "pointer" }} onClick={() => { setTab("clients"); setQuickSearchOpen(false); }}>
+                      👤 موكّل: <strong>{cl.title}</strong>
+                    </div>
+                  ))}
+                  {(quickHits.results?.documents || []).map((d: any) => (
+                    <div key={d.id} style={{ padding: "6px 8px", borderBottom: "1px solid #e2e8f0", cursor: "pointer" }} onClick={() => { setTab("documents"); setQuickSearchOpen(false); }}>
+                      📄 مستند: <strong>{d.title}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
